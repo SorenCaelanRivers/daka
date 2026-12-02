@@ -909,10 +909,10 @@ function renderView(v){
 /* 每页一组背景，进页面后每隔几秒交叉淡入换一张（主页按时间只用一张） */
 const BG_LIST = {
   home:  [],                                     // 下面按时间填
-  cal:   ['img/bg_cal.jpg', 'img/home_morning.jpg', 'img/bg_stat.jpg'],
-  stat:  ['img/bg_stat.jpg', 'img/home_dusk.jpg', 'img/bg_cal.jpg'],
-  diary: ['img/bg_diary.jpg', 'img/home_night.jpg'],
-  me:    ['img/bg_me.jpg', 'img/home_night.jpg', 'img/bg_stat.jpg']
+  cal:   ['img/bg_cal.jpg', 'img/home_morning.jpg', 'img/bg_rain.jpg', 'img/bg_stat.jpg'],
+  stat:  ['img/bg_stat.jpg', 'img/home_dusk.jpg', 'img/bg_library.jpg', 'img/bg_cal.jpg'],
+  diary: ['img/bg_diary.jpg', 'img/bg_rain.jpg', 'img/home_night.jpg'],
+  me:    ['img/bg_me.jpg', 'img/bg_library.jpg', 'img/home_night.jpg']
 };
 const SLIDE_MS = 5000;          // 每张停 5 秒，换的过程用 2.2 秒慢慢淡
 let slideTimer = null, slideIdx = 0, curView = 'home', front = 1;
