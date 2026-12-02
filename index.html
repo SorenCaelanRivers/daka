@@ -12,10 +12,17 @@
 <meta name="mobile-web-app-capable" content="yes">
 <link rel="apple-touch-icon" href="icon-180.png?v=3">
 <link rel="icon" type="image/png" sizes="32x32" href="icon-32.png?v=3">
-<link rel="preload" as="image" href="img/home_morning.jpg">
-<link rel="preload" as="image" href="img/home_dusk.jpg">
-<link rel="preload" as="image" href="img/home_night.jpg">
-<link rel="preload" as="image" href="img/happy.png">
+<link rel="preload" as="image" href="img/happy.webp">
+<script>
+/* 只预加载当前时段那张背景，其余等切页或换时段再说 */
+(function(){
+  var h = new Date().getHours();
+  var f = (h>=5&&h<10)?'home_morning':(h>=16&&h<19)?'home_dusk':(h>=19||h<5)?'home_night':'home_morning';
+  var l = document.createElement('link');
+  l.rel = 'preload'; l.as = 'image'; l.href = 'img/' + f + '.jpg';
+  document.head.appendChild(l);
+})();
+</script>
 <style>
   :root{
     --bg:#f4f1ea; --ink:#20232b; --sub:#6f7078;
@@ -206,14 +213,14 @@
 </style>
 </head>
 <body>
-<div id="splash"><img src="img/happy.png" alt=""><span>打卡 · 小满</span></div>
+<div id="splash"><img src="img/happy.webp" alt=""><span>打卡 · 小满</span></div>
 <div id="bgfx"></div>
 <div class="dust" id="dust"></div>
 
 <div class="wrap">
   <section class="view on" id="v-home">
     <div class="hero">
-      <img id="face" src="img/happy.png" alt="小满">
+      <img id="face" src="img/happy.webp" alt="小满" decoding="async" draggable="false">
       <div class="bubble glass">
         <b id="greet">今天也要加油。</b>
         <small id="greetSub">—</small>
@@ -249,6 +256,10 @@
   </section>
 
   <section class="view" id="v-stat">
+    <div class="panel glass" id="weekPanel">
+      <h3>这周</h3>
+      <div id="weekBody"></div>
+    </div>
     <div class="panel glass"><h3>最近 7 天</h3><div class="bars" id="bars"></div></div>
     <div class="panel glass"><h3>数字</h3><div id="statRows"></div></div>
     <div class="panel glass"><h3>按任务</h3><div id="taskStat"></div></div>
@@ -280,7 +291,7 @@
         <p class="muted" style="margin:0">小满。你打卡的时候，她就在这儿记。</p>
         <p class="muted" style="margin:6px 0 0">数据只属于你，不上传。</p>
       </div>
-      <img src="img/stand.png" alt="小满" style="width:112px;height:auto;flex:0 0 auto;transform:translateY(6px)">
+      <img src="img/stand.webp" alt="小满" style="width:112px;height:auto;flex:0 0 auto;transform:translateY(6px)">
     </div>
 
     <div class="panel glass">
@@ -713,7 +724,7 @@ function focusEditor(id){
 const ACT = { wave:'act-wave', stretch:'act-stretch', proud:'act-proud', shy:'act-shy', chin:'act-chin' };
 function setFace(name, act){
   const img = document.querySelector('#face');
-  img.src = 'img/' + name + '.png';
+  img.src = 'img/' + name + '.webp';
   img.className = '';
   if (act && ACT[act]) { void img.offsetWidth; img.classList.add(ACT[act]); }
 }
@@ -764,17 +775,68 @@ function showDay(ds){
   const rows = logs.filter(l=>l.date===ds);
   const dText = diary[ds];
   const box = $('#dayDetail');
+  const isPast = ds < today();
+  const backfillBtn = `<button class="btn" data-backfill="${ds}" style="margin-top:10px;font-size:13px">补记这天</button>`;
   if (!rows.length && !dText){
-    box.innerHTML = `<h3>${ds}</h3><div class="muted">这天没有记录。</div>`; return;
+    box.innerHTML = `<h3>${ds}</h3><div class="muted">这天没有记录。</div>${isPast?backfillBtn:''}`; return;
   }
   box.innerHTML = `<h3>${ds}${rows.length ? ' · ' + rows.length + ' 条' : ''}</h3>`
     + rows.map(r=>{
         const t = tasks.find(x=>x.id===r.taskId);
-        return `<div class="kv"><span>${t?esc(t.name):'已删除的任务'}</span><span class="muted">${esc(r.note||'')}</span></div>`;
+        return `<div class="kv"><span>${t?esc(t.name):'已删除的任务'}${r.backfill?' <span class="muted">·补</span>':''}</span><span class="muted">${esc(r.note||'')}</span></div>`;
       }).join('')
-    + (dText ? `<div class="muted" style="margin-top:10px;white-space:pre-wrap;font-size:13.5px">${esc(dText)}</div>` : '');
+    + (dText ? `<div class="muted" style="margin-top:10px;white-space:pre-wrap;font-size:13.5px">${esc(dText)}</div>` : '')
+    + (isPast?backfillBtn:'');
 }
+
+/* 补记：给过去某天补一条 */
+function openBackfill(ds){
+  const opts = tasks.map(t=>`<option value="${t.id}">${esc(t.name)}</option>`).join('');
+  const name = prompt('补哪件事？填序号或名字：\n' + tasks.map((t,i)=>`${i+1}. ${t.name}`).join('\n'), '1');
+  if (!name) return;
+  let target = tasks.find(t=>String(tasks.indexOf(t)+1)===name.trim()) || tasks.find(t=>t.name===name.trim());
+  if (!target && name.trim()) target = tasks.find(t=>t.name.includes(name.trim()));
+  if (!target){ toast('没找到这个任务'); return; }
+  const note = prompt('那天学了什么？（一句就够）', '');
+  if (!note || !note.trim()){ toast('写一句才记'); return; }
+  logs.push({ id: Date.now()+'-'+Math.random().toString(36).slice(2,6), taskId: target.id,
+              date: ds, note: note.trim(), ts: Date.now(), backfill: true });
+  saveAll(); dirty.stat = true; dirty.cal = true;
+  renderCal(); showDay(ds); toast('补上了');
+}
+$('#dayDetail').addEventListener('click', e=>{
+  const b = e.target.closest('[data-backfill]');
+  if (b) openBackfill(b.dataset.backfill);
+});
+
+/* 本周小结：只摆事实，不评价 */
+function renderWeek(){
+  const now = new Date();
+  const wd = (now.getDay() + 6) % 7;          // 周一=0
+  const monday = new Date(now); monday.setDate(now.getDate() - wd); monday.setHours(0,0,0,0);
+  const days = [];
+  for (let i=0;i<7;i++){ const d = new Date(monday); d.setDate(monday.getDate()+i); days.push(dstr(d)); }
+  const inWeek = days.filter(ds=>ds<=today());
+  const rows = logs.filter(l=>inWeek.includes(l.date));
+  if (!rows.length){ $('#weekBody').innerHTML = '<div class="muted">这周还没有记录。</div>'; return; }
+  const noteLogs = rows.filter(l=>l.note);
+  const byDay = {};
+  noteLogs.forEach(l=>{ byDay[l.date] = (byDay[l.date]||0) + l.note.length; });
+  const bestDay = Object.keys(byDay).sort((a,b)=>byDay[b]-byDay[a])[0];
+  const cnt = {}; rows.forEach(l=>cnt[l.taskId]=(cnt[l.taskId]||0)+1);
+  const topTask = tasks.map(t=>[t,cnt[t.id]||0]).sort((a,b)=>b[1]-a[1])[0];
+  const totalChars = noteLogs.reduce((s,l)=>s+l.note.length,0);
+  $('#weekBody').innerHTML = [
+    ['打卡', `${rows.length} 次 · ${new Set(rows.map(l=>l.date)).size} 天`],
+    ['写了字', `${noteLogs.length} 条 · 共 ${totalChars} 字`],
+    bestDay ? ['写得最多', `${fmtDay(bestDay)}（${byDay[bestDay]} 字）`] : null,
+    topTask && topTask[1] ? ['最多的一件', `${esc(topTask[0].name)} ${topTask[1]} 次`] : null,
+    ['日记', days.filter(d=>diary[d]).length + ' 篇']
+  ].filter(Boolean).map(([k,v])=>`<div class="kv"><span>${k}</span><b>${v}</b></div>`).join('');
+}
+
 function renderStat(){
+  renderWeek();
   const bars = $('#bars'); bars.innerHTML = '';
   const days = [];
   for (let i=6;i>=0;i--){ const d=new Date(); d.setDate(d.getDate()-i); days.push(dstr(d)); }
