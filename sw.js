@@ -1,11 +1,19 @@
-// 缓存版本放在这里统一改
-const CACHE = 'daka-v3';
-const CORE = ['./', './index.html', './manifest.json', './icon-192.png', './icon-512.png'];
+// 缓存策略：先用缓存立刻显示，再在后台更新（stale-while-revalidate）。
+// 这样第二次以后进页面都是瞬开，网络只在后台干活。
+const CACHE = 'daka-v5';
+
+// 首屏必须有的东西，装的时候就下好
+const CORE = [
+  './', './index.html', './manifest.json',
+  './icon-32.png', './icon-180.png', './icon-192.png', './icon-512.png', './icon-maskable-512.png',
+  './img/happy.webp', './img/stand.webp',
+  './img/home_morning.jpg', './img/home_dusk.jpg', './img/home_night.jpg',
+];
 
 self.addEventListener('install', e => {
   e.waitUntil(
     caches.open(CACHE)
-      .then(c => c.addAll(CORE).catch(() => {}))   // 静态核心，失败也不阻塞安装
+      .then(c => Promise.all(CORE.map(u => c.add(u).catch(() => {}))))   // 单个失败不影响整体
       .then(() => self.skipWaiting())
   );
 });
@@ -18,18 +26,34 @@ self.addEventListener('activate', e => {
   );
 });
 
-// 策略：先走网络，成功了存一份；断网才用缓存。
-// 这样换图、改页面都能立刻生效，不会拿旧图。
 self.addEventListener('fetch', e => {
   const req = e.request;
   if (req.method !== 'GET') return;
-  e.respondWith(
-    fetch(req).then(res => {
-      if (res && res.status === 200 && new URL(req.url).origin === location.origin) {
-        const copy = res.clone();
-        caches.open(CACHE).then(c => c.put(req, copy)).catch(() => {});
-      }
+  const url = new URL(req.url);
+  if (url.origin !== location.origin) return;   // 别人的东西不碰
+
+  e.respondWith((async () => {
+    const cache = await caches.open(CACHE);
+    const hit = await cache.match(req, { ignoreSearch: true });
+
+    // 命中缓存：立刻返回，同时后台悄悄拉新的
+    if (hit) {
+      const refresh = fetch(req).then(res => {
+        if (res && res.status === 200) cache.put(req, res.clone()).catch(() => {});
+        return res;
+      }).catch(() => null);
+      e.waitUntil(refresh);
+      return hit;
+    }
+
+    // 没命中：走网络，成功就存一份
+    try {
+      const res = await fetch(req);
+      if (res && res.status === 200) cache.put(req, res.clone()).catch(() => {});
       return res;
-    }).catch(() => caches.match(req).then(hit => hit || caches.match('./index.html')))
-  );
+    } catch {
+      // 断网兜底：页面回落首页
+      return (await cache.match('./index.html')) || Response.error();
+    }
+  })());
 });
