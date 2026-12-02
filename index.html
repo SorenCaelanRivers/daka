@@ -52,10 +52,12 @@
   body{background:var(--bg);color:var(--ink);
     font:16px/1.55 -apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;
     padding-bottom:calc(76px + env(safe-area-inset-bottom))}
-  #bgfx{position:fixed;inset:0;z-index:-1;background-size:cover;background-position:center bottom;
-    background-repeat:no-repeat;background-image:url('img/bg_home.jpg')}
-  #bgfx::after{content:"";position:absolute;inset:0;background:var(--bg);opacity:.10}
-  html[data-theme="dark"] #bgfx::after{opacity:.26}
+  #bgwrap{position:fixed;inset:0;z-index:-1;overflow:hidden}
+  #bgfx,#bgfx2{position:absolute;inset:0;background-size:cover;background-position:center bottom;
+    background-repeat:no-repeat;transition:opacity 1.1s ease}
+  #bgfx2{opacity:0}
+  #bgwrap::after{content:"";position:absolute;inset:0;background:var(--bg);opacity:.10;pointer-events:none}
+  html[data-theme="dark"] #bgwrap::after{opacity:.26}
   /* 飘落的光点 */
   /* 漫画网点：极淡，只在暗部透出来 */
   .halftone{position:fixed;inset:0;z-index:-1;pointer-events:none;
@@ -229,7 +231,7 @@
 </head>
 <body>
 <div id="splash"><img src="img/happy.webp" alt=""><span>打卡 · 小满</span></div>
-<div id="bgfx"></div>
+<div id="bgwrap"><div id="bgfx"></div><div id="bgfx2"></div></div>
 <div class="halftone"></div>
 <div class="dust" id="dust"></div>
 
@@ -904,10 +906,18 @@ function renderView(v){
 }
 
 /* ========== 导航 ========== */
-const BG = { home:'img/bg_home.jpg', cal:'img/bg_cal.jpg', stat:'img/bg_stat.jpg',
-             diary:'img/bg_diary.jpg', me:'img/bg_me.jpg' };
+/* 每页一组背景，进页面后每隔几秒交叉淡入换一张（主页按时间只用一张） */
+const BG_LIST = {
+  home:  [],                                     // 下面按时间填
+  cal:   ['img/bg_cal.jpg', 'img/home_morning.jpg', 'img/bg_stat.jpg'],
+  stat:  ['img/bg_stat.jpg', 'img/home_dusk.jpg', 'img/bg_cal.jpg'],
+  diary: ['img/bg_diary.jpg', 'img/home_night.jpg'],
+  me:    ['img/bg_me.jpg', 'img/home_night.jpg', 'img/bg_stat.jpg']
+};
+const SLIDE_MS = 9000;          // 每张停留 9 秒
+let slideTimer = null, slideIdx = 0, curView = 'home', front = 1;
 
-/* 主页按时间换背景：清晨 / 黄昏 / 深夜，其余时段用清晨那张（亮） */
+/* 主页按时间：只一张，不轮播 */
 function homeBg(){
   const h = new Date().getHours();
   if (h >= 5 && h < 10) return 'img/home_morning.jpg';
@@ -915,12 +925,52 @@ function homeBg(){
   if (h >= 19 || h < 5) return 'img/home_night.jpg';
   return 'img/home_morning.jpg';
 }
-BG.home = homeBg();
+BG_LIST.home = [homeBg()];
+
+/* 交叉淡入：把新图放到背面那层，拉满透明度，再把旧层淡掉 */
+const layer = () => front === 1 ? $('#bgfx') : $('#bgfx2');
+const backLayer = () => front === 1 ? $('#bgfx2') : $('#bgfx');
+
+function paintBg(url, instant){
+  const a = layer(), b = backLayer();
+  if (!a || !b) return;
+  if (instant){
+    a.style.transition = 'none';
+    a.style.backgroundImage = `url(${url})`;
+    a.style.opacity = 1;
+    b.style.opacity = 0;
+    void a.offsetWidth;
+    a.style.transition = '';
+    return;
+  }
+  b.style.backgroundImage = `url(${url})`;
+  b.style.opacity = 1;
+  a.style.opacity = 0;
+  front = front === 1 ? 2 : 1;
+}
+
+function startSlides(v){
+  clearInterval(slideTimer);
+  const list = BG_LIST[v] || [];
+  if (list.length <= 1) return;                 // 只有一张就不用轮
+  slideIdx = 0;
+  slideTimer = setInterval(() => {
+    slideIdx = (slideIdx + 1) % list.length;
+    paintBg(list[slideIdx], false);
+  }, SLIDE_MS);
+}
+
 function go(v){
   document.querySelectorAll('.view').forEach(e=>e.classList.remove('on'));
   const el = $('#v-'+v); if (el) el.classList.add('on');
   document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('on', b.dataset.v===v));
-  if (BG[v]) $('#bgfx').style.backgroundImage = `url(${BG[v]})`;
+  const list = BG_LIST[v];
+  if (list && list.length){
+    const changed = (curView !== v);
+    curView = v;
+    if (changed || list.length === 1) paintBg(list[0], changed);
+    startSlides(v);
+  }
   if (dirty[v] !== false) renderView(v);
   window.scrollTo(0,0);
 }
@@ -1039,7 +1089,8 @@ makeDust();
 renderAll();
 syncMusicUI();
 if (conf.music) toast('音乐上次是开的，点右上角继续');
-$('#bgfx').style.backgroundImage = `url(${BG.home})`;
+$('#bgwrap').id = 'bgwrap';
+paintBg(BG_LIST.home[0], true);
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(()=>{});
 </script>
 </body>
