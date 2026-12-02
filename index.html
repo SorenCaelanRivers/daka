@@ -8,7 +8,9 @@
 <link rel="manifest" href="manifest.json">
 <link rel="apple-touch-icon" href="icon-180.png?v=3">
 <link rel="icon" type="image/png" sizes="32x32" href="icon-32.png?v=3">
-<link rel="preload" as="image" href="img/bg_home.jpg">
+<link rel="preload" as="image" href="img/home_morning.jpg">
+<link rel="preload" as="image" href="img/home_dusk.jpg">
+<link rel="preload" as="image" href="img/home_night.jpg">
 <link rel="preload" as="image" href="img/happy.png">
 <style>
   :root{
@@ -814,6 +816,16 @@ function renderView(v){
 /* ========== 导航 ========== */
 const BG = { home:'img/bg_home.jpg', cal:'img/bg_cal.jpg', stat:'img/bg_stat.jpg',
              diary:'img/bg_diary.jpg', me:'img/bg_me.jpg' };
+
+/* 主页按时间换背景：清晨 / 黄昏 / 深夜，其余时段用清晨那张（亮） */
+function homeBg(){
+  const h = new Date().getHours();
+  if (h >= 5 && h < 10) return 'img/home_morning.jpg';
+  if (h >= 16 && h < 19) return 'img/home_dusk.jpg';
+  if (h >= 19 || h < 5) return 'img/home_night.jpg';
+  return 'img/home_morning.jpg';
+}
+BG.home = homeBg();
 function go(v){
   document.querySelectorAll('.view').forEach(e=>e.classList.remove('on'));
   const el = $('#v-'+v); if (el) el.classList.add('on');
