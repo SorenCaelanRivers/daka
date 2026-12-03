@@ -973,26 +973,21 @@ function renderView(v){
 }
 
 /* ========== 导航 ========== */
-/* 每页一组背景，进页面后每隔几秒交叉淡入换一张（主页按时间只用一张） */
-const BG_LIST = {
-  home:  [],                                     // 下面按时间填
-  cal:   ['img/bg_cal.jpg', 'img/bg_window_sea.jpg', 'img/home_morning.jpg', 'img/bg_rain.jpg'],
-  stat:  ['img/bg_stat.jpg', 'img/bg_library.jpg', 'img/home_dusk.jpg', 'img/bg_cal.jpg'],
-  diary: ['img/bg_diary_ink.jpg', 'img/bg_diary.jpg', 'img/bg_rain.jpg'],
-  me:    ['img/bg_me.jpg', 'img/bg_library.jpg', 'img/home_night.jpg']
-};
+/* 所有页面共用一个大池子，每次随机抽一张（不连着重复） */
+const BG_POOL = [
+  'img/home_morning.jpg', 'img/home_dusk.jpg', 'img/home_night.jpg',
+  'img/bg_cal.jpg', 'img/bg_stat.jpg', 'img/bg_me.jpg', 'img/bg_diary.jpg',
+  'img/bg_rain.jpg', 'img/bg_library.jpg', 'img/bg_window_sea.jpg', 'img/bg_diary_ink.jpg'
+];
 const SLIDE_MS = 5000;          // 每张停 5 秒，换的过程用 2.2 秒慢慢淡
-let slideTimer = null, slideIdx = 0, curView = 'home', front = 1;
+let slideTimer = null, curBg = '', front = 1;
 
-/* 主页按时间：只一张，不轮播 */
-function homeBg(){
-  const h = new Date().getHours();
-  if (h >= 5 && h < 10) return 'img/home_morning.jpg';
-  if (h >= 16 && h < 19) return 'img/home_dusk.jpg';
-  if (h >= 19 || h < 5) return 'img/home_night.jpg';
-  return 'img/home_morning.jpg';
+function pickBg(){
+  if (BG_POOL.length === 1) return BG_POOL[0];
+  let b = curBg;
+  while (b === curBg) b = BG_POOL[Math.floor(Math.random() * BG_POOL.length)];
+  return b;
 }
-BG_LIST.home = [homeBg()];
 
 /* 交叉淡入：把新图放到背面那层，拉满透明度，再把旧层淡掉 */
 const layer = () => front === 1 ? $('#bgfx') : $('#bgfx2');
@@ -1000,44 +995,35 @@ const backLayer = () => front === 1 ? $('#bgfx2') : $('#bgfx');
 
 function paintBg(url, instant){
   const a = layer(), b = backLayer();
-  if (!a || !b) return;
+  if (!a || !b || !url) return;
+  curBg = url;
   if (instant){
     a.style.transition = 'none';
-    a.style.backgroundImage = `url(${url})`;
+    a.style.backgroundImage = 'url(' + url + ')';
     a.style.opacity = 1;
     b.style.opacity = 0;
     void a.offsetWidth;
     a.style.transition = '';
     return;
   }
-  b.style.backgroundImage = `url(${url})`;
+  b.style.backgroundImage = 'url(' + url + ')';
   b.style.opacity = 1;
   a.style.opacity = 0;
   front = front === 1 ? 2 : 1;
 }
 
-function startSlides(v){
+function startSlides(){
   clearInterval(slideTimer);
-  const list = BG_LIST[v] || [];
-  if (list.length <= 1) return;                 // 只有一张就不用轮
-  slideIdx = 0;
-  slideTimer = setInterval(() => {
-    slideIdx = (slideIdx + 1) % list.length;
-    paintBg(list[slideIdx], false);
-  }, SLIDE_MS);
+  slideTimer = setInterval(function(){ paintBg(pickBg(), false); }, SLIDE_MS);
 }
 
 function go(v){
   document.querySelectorAll('.view').forEach(e=>e.classList.remove('on'));
   const el = $('#v-'+v); if (el) el.classList.add('on');
   document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('on', b.dataset.v===v));
-  const list = BG_LIST[v];
-  if (list && list.length){
-    const changed = (curView !== v);
-    curView = v;
-    if (changed || list.length === 1) paintBg(list[0], changed);
-    startSlides(v);
-  }
+  // 切页也换一张新的
+  paintBg(pickBg(), false);
+  startSlides();
   if (dirty[v] !== false) renderView(v);
   window.scrollTo(0,0);
 }
@@ -1157,7 +1143,8 @@ renderAll();
 syncMusicUI();
 if (conf.music) toast('音乐上次是开的，点右上角继续');
 $('#bgwrap').id = 'bgwrap';
-paintBg(BG_LIST.home[0], true);
+paintBg(pickBg(), true);
+startSlides();
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(()=>{});
 </script>
 </body>
