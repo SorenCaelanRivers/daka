@@ -226,10 +226,14 @@
   #gallery img{width:100%;aspect-ratio:3/4;object-fit:cover;border-radius:var(--r2);
     border:1px solid var(--edge);display:block;cursor:pointer}
   #gallery img:active{transform:scale(.97)}
-  #lightbox{position:fixed;inset:0;z-index:60;background:rgba(10,14,22,.94);display:none;
-    align-items:center;justify-content:center;padding:16px}
+  #lightbox{position:fixed;inset:0;z-index:60;display:none;align-items:center;justify-content:center;
+    padding:18px;background:rgba(252,250,246,.86);
+    backdrop-filter:blur(22px) saturate(1.1);-webkit-backdrop-filter:blur(22px) saturate(1.1)}
+  html[data-theme="dark"] #lightbox{background:rgba(24,27,34,.86)}
   #lightbox.on{display:flex}
-  #lightbox img{max-width:100%;max-height:100%;border-radius:var(--r3);box-shadow:0 16px 40px rgba(0,0,0,.5)}
+  #lightbox img{max-width:100%;max-height:88%;border-radius:var(--r3);
+    box-shadow:0 18px 46px rgba(20,25,35,.28)}
+  #lbHint{position:absolute;bottom:26px;left:0;right:0;text-align:center;font-size:var(--fs2);color:var(--sub)}
   #toast{position:fixed;left:50%;bottom:calc(96px + env(safe-area-inset-bottom));transform:translateX(-50%) translateY(8px);
     background:var(--glass-strong);color:var(--ink);border:1px solid var(--edge-strong);padding:9px 16px;border-radius:var(--rp);
     font-size:var(--fs3);opacity:0;transition:.2s;pointer-events:none;z-index:9;max-width:82%;text-align:center;
@@ -307,12 +311,14 @@
         <button class="btn primary" id="dSave" style="font-size:var(--fs3)">存</button>
       </div>
     </div>
-    <div class="panel glass" style="padding:12px">
+    <div id="gPanel" style="display:none" class="panel glass">
       <h3 style="display:flex;justify-content:space-between;align-items:center">
         <span>相册</span><span class="muted" id="gcount" style="font-size:var(--fs1)"></span>
       </h3>
       <div id="gallery"></div>
+      <div class="row" style="margin-top:9px"><button class="btn wide" id="gClose" style="font-size:var(--fs3)">收起</button></div>
     </div>
+    <button class="btn wide" id="gOpen" style="margin-bottom:12px">相册 · 8 张</button>
     <div id="dList"></div>
   </section>
 
@@ -392,7 +398,7 @@
   </button>
 </nav>
 
-<div id="lightbox"><img id="lbImg" alt=""></div>
+<div id="lightbox"><img id="lbImg" alt=""><div id="lbHint">点一下关掉</div></div>
 <div id="toast"></div>
 <input type="file" id="file" accept="application/json" hidden>
 
@@ -621,6 +627,20 @@ function renderGallery(){
   const c = document.querySelector('#gcount');
   if (c) c.textContent = GALLERY.length + ' 张';
 }
+
+/* 相册：默认收成一个按钮，点开才出现 */
+let galleryOpen = false;
+function openGallery(open){
+  galleryOpen = open;
+  const panel = document.querySelector('#gPanel');
+  const btn = document.querySelector('#gOpen');
+  if (!panel || !btn) return;
+  panel.style.display = open ? 'block' : 'none';
+  btn.style.display = open ? 'none' : 'block';
+  if (open) renderGallery();
+}
+document.querySelector('#gOpen').addEventListener('click', function(){ openGallery(true); });
+document.querySelector('#gClose').addEventListener('click', function(){ openGallery(false); });
 
 document.querySelector('#gallery').addEventListener('click', function(e){
   const img = e.target.closest('img[data-full]');
