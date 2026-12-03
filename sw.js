@@ -1,6 +1,6 @@
 // 缓存策略：先用缓存立刻显示，再在后台更新（stale-while-revalidate）。
 // 这样第二次以后进页面都是瞬开，网络只在后台干活。
-const CACHE = 'daka-v6';
+const CACHE = 'daka-v7';
 
 // 首屏必须有的东西，装的时候就下好
 const CORE = [
@@ -32,8 +32,24 @@ self.addEventListener('fetch', e => {
   const url = new URL(req.url);
   if (url.origin !== location.origin) return;   // 别人的东西不碰
 
+  const isPage = req.mode === 'navigate' || url.pathname.endsWith('/')
+               || url.pathname.endsWith('/index.html');
+
   e.respondWith((async () => {
     const cache = await caches.open(CACHE);
+
+    // 页面：先联网，拿不到才用缓存。这样改了版，刷一下就是新的
+    if (isPage) {
+      try {
+        const fresh = await fetch(req);
+        if (fresh && fresh.status === 200) cache.put(req, fresh.clone()).catch(() => {});
+        return fresh;
+      } catch {
+        const hit = await cache.match(req, { ignoreSearch: true });
+        return hit || (await cache.match('./index.html')) || Response.error();
+      }
+    }
+
     const hit = await cache.match(req, { ignoreSearch: true });
 
     // 命中缓存：立刻返回，同时后台悄悄拉新的
