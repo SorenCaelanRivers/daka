@@ -611,19 +611,26 @@ const GALLERY = [
   ['img/gallery/g7.webp', '厚涂'],
   ['img/gallery/g8.webp', '趴在桌上睡着']
 ];
+
 function renderGallery(){
-  const box = #gallery;
-  box.innerHTML = GALLERY.map(([src, cap]) =>
-    <img src="" alt="" loading="lazy" data-full="" data-cap="">).join('');
-  #gcount.textContent = GALLERY.length + ' 张';
+  const box = document.querySelector('#gallery');
+  if (!box) return;
+  box.innerHTML = GALLERY.map(function(item){
+    return '<img src="' + item[0] + '" alt="' + item[1] + '" loading="lazy" data-full="' + item[0] + '">';
+  }).join('');
+  const c = document.querySelector('#gcount');
+  if (c) c.textContent = GALLERY.length + ' 张';
 }
-#gallery.addEventListener('click', e => {
+
+document.querySelector('#gallery').addEventListener('click', function(e){
   const img = e.target.closest('img[data-full]');
   if (!img) return;
-  #lbImg.src = img.dataset.full;
-  #lightbox.classList.add('on');
+  document.querySelector('#lbImg').src = img.dataset.full;
+  document.querySelector('#lightbox').classList.add('on');
 });
-#lightbox.addEventListener('click', () => #lightbox.classList.remove('on'));
+document.querySelector('#lightbox').addEventListener('click', function(){
+  document.querySelector('#lightbox').classList.remove('on');
+});
 
 let dEditingDate = null;
 const WEEK = ['日','一','二','三','四','五','六'];
