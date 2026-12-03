@@ -1,6 +1,6 @@
 // 缓存策略：先用缓存立刻显示，再在后台更新（stale-while-revalidate）。
 // 这样第二次以后进页面都是瞬开，网络只在后台干活。
-const CACHE = 'daka-v5';
+const CACHE = 'daka-v6';
 
 // 首屏必须有的东西，装的时候就下好
 const CORE = [
