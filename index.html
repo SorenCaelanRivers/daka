@@ -222,6 +222,14 @@
   #splash span{font-size:var(--fs3);color:var(--sub);letter-spacing:.2em}
   @keyframes splashOut{to{opacity:0;visibility:hidden}}
 
+  #gallery{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+  #gallery img{width:100%;aspect-ratio:3/4;object-fit:cover;border-radius:var(--r2);
+    border:1px solid var(--edge);display:block;cursor:pointer}
+  #gallery img:active{transform:scale(.97)}
+  #lightbox{position:fixed;inset:0;z-index:60;background:rgba(10,14,22,.94);display:none;
+    align-items:center;justify-content:center;padding:16px}
+  #lightbox.on{display:flex}
+  #lightbox img{max-width:100%;max-height:100%;border-radius:var(--r3);box-shadow:0 16px 40px rgba(0,0,0,.5)}
   #toast{position:fixed;left:50%;bottom:calc(96px + env(safe-area-inset-bottom));transform:translateX(-50%) translateY(8px);
     background:var(--glass-strong);color:var(--ink);border:1px solid var(--edge-strong);padding:9px 16px;border-radius:var(--rp);
     font-size:var(--fs3);opacity:0;transition:.2s;pointer-events:none;z-index:9;max-width:82%;text-align:center;
@@ -298,6 +306,12 @@
         <button class="btn" id="dCancel" style="font-size:var(--fs3)">取消</button>
         <button class="btn primary" id="dSave" style="font-size:var(--fs3)">存</button>
       </div>
+    </div>
+    <div class="panel glass" style="padding:12px">
+      <h3 style="display:flex;justify-content:space-between;align-items:center">
+        <span>相册</span><span class="muted" id="gcount" style="font-size:var(--fs1)"></span>
+      </h3>
+      <div id="gallery"></div>
     </div>
     <div id="dList"></div>
   </section>
@@ -378,6 +392,7 @@
   </button>
 </nav>
 
+<div id="lightbox"><img id="lbImg" alt=""></div>
 <div id="toast"></div>
 <input type="file" id="file" accept="application/json" hidden>
 
@@ -586,6 +601,30 @@ function lastGapText(id){
   return gap + ' 天前 · 本周 ' + week + ' 次';
 }
 /* ========== 日记页 ========== */
+const GALLERY = [
+  ['img/gallery/g1.webp', '夜里写日记'],
+  ['img/gallery/g2.webp', '海边，黄昏'],
+  ['img/gallery/g3.webp', '雨天等车'],
+  ['img/gallery/g4.webp', '窗台上喝茶'],
+  ['img/gallery/g5.webp', '图书馆睡着'],
+  ['img/gallery/g6.webp', '窗外的海'],
+  ['img/gallery/g7.webp', '厚涂'],
+  ['img/gallery/g8.webp', '趴在桌上睡着']
+];
+function renderGallery(){
+  const box = #gallery;
+  box.innerHTML = GALLERY.map(([src, cap]) =>
+    <img src="" alt="" loading="lazy" data-full="" data-cap="">).join('');
+  #gcount.textContent = GALLERY.length + ' 张';
+}
+#gallery.addEventListener('click', e => {
+  const img = e.target.closest('img[data-full]');
+  if (!img) return;
+  #lbImg.src = img.dataset.full;
+  #lightbox.classList.add('on');
+});
+#lightbox.addEventListener('click', () => #lightbox.classList.remove('on'));
+
 let dEditingDate = null;
 const WEEK = ['日','一','二','三','四','五','六'];
 function fmtDay(ds){
@@ -901,7 +940,7 @@ function renderView(v){
   if (v === 'home') return renderHome();
   if (v === 'cal'){ renderCal(); dirty.cal = false; return; }
   if (v === 'stat'){ renderStat(); dirty.stat = false; return; }
-  if (v === 'diary'){ renderDiaryPage(); dirty.diary = false; return; }
+  if (v === 'diary'){ renderDiaryPage(); renderGallery(); dirty.diary = false; return; }
   if (v === 'me'){ renderMe(); dirty.me = false; }
 }
 
@@ -909,9 +948,9 @@ function renderView(v){
 /* 每页一组背景，进页面后每隔几秒交叉淡入换一张（主页按时间只用一张） */
 const BG_LIST = {
   home:  [],                                     // 下面按时间填
-  cal:   ['img/bg_cal.jpg', 'img/home_morning.jpg', 'img/bg_rain.jpg', 'img/bg_stat.jpg'],
-  stat:  ['img/bg_stat.jpg', 'img/home_dusk.jpg', 'img/bg_library.jpg', 'img/bg_cal.jpg'],
-  diary: ['img/bg_diary.jpg', 'img/bg_rain.jpg', 'img/home_night.jpg'],
+  cal:   ['img/bg_cal.jpg', 'img/bg_window_sea.jpg', 'img/home_morning.jpg', 'img/bg_rain.jpg'],
+  stat:  ['img/bg_stat.jpg', 'img/bg_library.jpg', 'img/home_dusk.jpg', 'img/bg_cal.jpg'],
+  diary: ['img/bg_diary_ink.jpg', 'img/bg_diary.jpg', 'img/bg_rain.jpg'],
   me:    ['img/bg_me.jpg', 'img/bg_library.jpg', 'img/home_night.jpg']
 };
 const SLIDE_MS = 5000;          // 每张停 5 秒，换的过程用 2.2 秒慢慢淡
