@@ -54,10 +54,10 @@
     padding-bottom:calc(76px + env(safe-area-inset-bottom))}
   #bgwrap{position:fixed;inset:0;z-index:-1;overflow:hidden}
   #bgfx,#bgfx2{position:absolute;inset:0;background-size:cover;background-position:center bottom;
-    background-repeat:no-repeat;transition:opacity 2.2s ease-in-out}
+    background-repeat:no-repeat;transition:opacity 3.5s ease-in-out}
   #bgfx2{opacity:0}
-  #bgwrap::after{content:"";position:absolute;inset:0;background:var(--bg);opacity:.10;pointer-events:none}
-  html[data-theme="dark"] #bgwrap::after{opacity:.26}
+  #bgwrap::after{content:"";position:absolute;inset:0;background:var(--bg);opacity:.30;pointer-events:none}
+  html[data-theme="dark"] #bgwrap::after{opacity:.48}
   /* 飘落的光点 */
   /* 漫画网点：极淡，只在暗部透出来 */
   .halftone{position:fixed;inset:0;z-index:-1;pointer-events:none;
@@ -982,7 +982,7 @@ const BG_POOL = [
   'img/bg_cal.jpg', 'img/bg_stat.jpg', 'img/bg_me.jpg', 'img/bg_diary.jpg',
   'img/bg_rain.jpg', 'img/bg_library.jpg', 'img/bg_window_sea.jpg', 'img/bg_diary_ink.jpg'
 ];
-const SLIDE_MS = 5000;          // 每张停 5 秒，换的过程用 2.2 秒慢慢淡
+const SLIDE_MS = 12000;         // 每张停 12 秒（以前 5 秒，换太快晃眼）
 let slideTimer = null, curBg = '', front = 1;
 
 function pickBg(){
