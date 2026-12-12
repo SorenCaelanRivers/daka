@@ -83,7 +83,7 @@
 
   /* 顶部：角色 + 气泡 */
   .hero{position:relative;display:flex;align-items:flex-end;gap:8px;margin:2px 0 10px}
-  .musbtn{position:absolute;right:0;top:-2px;width:34px;height:34px;border-radius:50%;
+  .musbtn{position:absolute;right:0;top:-4px;width:42px;height:42px;border-radius:50%;
     display:flex;align-items:center;justify-content:center;border:1px solid var(--edge-strong);
     background:var(--glass-strong);color:var(--sub);cursor:pointer;backdrop-filter:blur(10px)}
   .musbtn svg{width:17px;height:17px}
@@ -239,6 +239,30 @@
     font-size:var(--fs3);opacity:0;transition:.2s;pointer-events:none;z-index:9;max-width:82%;text-align:center;
     backdrop-filter:blur(12px);box-shadow:var(--shadow-1)}
   #toast.on{opacity:1;transform:translateX(-50%) translateY(0)}
+
+  /* 大数字区：数字大、标签小；数字用等宽，刷新时不左右跳 */
+  .bignums{display:flex;gap:8px;margin:4px 0 14px}
+  .bignums .bn{flex:1;text-align:center;padding:10px 4px;border-radius:12px;background:rgba(255,255,255,.42)}
+  .bignums .bn b{display:block;font-size:26px;line-height:1.15;font-variant-numeric:tabular-nums;
+    font-feature-settings:"tnum";letter-spacing:-.5px}
+  .bignums .bn b i{font-style:normal;font-size:13px;margin-left:1px;opacity:.6}
+  .bignums .bn span{display:block;font-size:11px;opacity:.66;margin-top:2px}
+  .kvgrid{display:grid;grid-template-columns:1fr 1fr;gap:0 14px}
+  .bignums .bn b, .kvgrid .kv b{font-variant-numeric:tabular-nums}
+
+  /* 日历：有记录的日子在数字下面点一个小点；今天只是一圈细边 */
+  .cell{position:relative}
+  .cell.has::after{content:"";position:absolute;left:50%;bottom:5px;transform:translateX(-50%);
+    width:4px;height:4px;border-radius:50%;background:var(--accent,#7a8fa6)}
+  .cell.today{outline:1.5px solid rgba(120,140,160,.55);outline-offset:-2px;border-radius:10px}
+
+  /* 最近 7 天：七个方块，而不是七根几乎一样高的柱 */
+  #bars{gap:6px}
+  #bars .dbar{flex:1;min-width:0;text-align:center}
+  #bars .dbar b{display:block;width:100%;height:44px;line-height:44px;border-radius:10px;
+    background:rgba(255,255,255,.34);font-size:13px;font-weight:600;font-variant-numeric:tabular-nums}
+  #bars .dbar.on b{background:rgba(122,143,166,.55);color:#fff}
+  #bars .dbar span{display:block;font-size:11px;opacity:.6;margin-top:4px}
 </style>
 </head>
 <body>
@@ -264,7 +288,7 @@
     <div class="meter"><i id="meterFill"></i></div>
     <div class="statline">
       <span id="leftText">还剩 — 件</span>
-      <span>🔥 连续 <b id="streakText">0</b> 天</span>
+      <span id="streakWrap">🔥 连续 <b id="streakText">0</b> 天</span>
     </div>
 
     <div id="tasks"></div>
@@ -335,6 +359,7 @@
     <div class="panel glass">
       <h3>声音</h3>
       <div class="kv"><span>打卡音效</span><button class="btn" id="soundBtn">开</button></div>
+      <div class="kv"><span>显示连续天数（关掉更轻一点）</span><button class="btn" id="showStreakBtn">关</button></div>
       <div class="kv"><span>背景音乐 · 罐装毕加索《Let Me Go》</span><button class="btn" id="musicBtn">关</button></div>
     </div>
 
@@ -432,9 +457,11 @@ let tasks = read(S.tasks, [
   { id:'t3', name:'复习', icon:'review' }
 ]);
 let logs = read(S.logs, []);
-let conf = read(S.conf, { sound:true, theme:'auto', music:false });
+let conf = read(S.conf, { sound:true, theme:'auto', music:false, showStreak:false });
 let said = read(S.said, []);
 let diary = read(S.diary, {});   // { 'YYYY-MM-DD': '正文' }
+if (conf.showStreak === undefined) conf.showStreak = false;   // 老数据：默认不显示连续
+
 function saveAll(){ write(S.tasks, tasks); write(S.logs, logs); write(S.conf, conf); write(S.said, said); write(S.diary, diary); }
 
 /* ========== 图标（线稿） ========== */
@@ -578,6 +605,22 @@ function streakStart(){
   return last;
 }
 
+/* 习惯强度（学 Loop Habit Tracker）：近期记录权重高、久了权重低；
+   断几天只是掉一点，不会清零。半衰期 21 天，往回看 120 天。 */
+function habitScore(taskId){
+  const HALF = 21, SPAN = 120;
+  const set = new Set(logs.filter(l => !taskId || l.taskId === taskId).map(l => l.date));
+  let num = 0, den = 0;
+  const d = new Date();
+  for (let i = 0; i < SPAN; i++){
+    const w = Math.pow(0.5, i / HALF);
+    den += w;
+    if (set.has(dstr(d))) num += w;
+    d.setDate(d.getDate() - 1);
+  }
+  return den ? num / den : 0;     // 0..1
+}
+
 function longestStreak(){
   const days = [...new Set(logs.map(l=>l.date))].sort();
   let best=0, run=0, prev=null;
@@ -648,7 +691,9 @@ document.querySelector('#gClose').addEventListener('click', function(){ openGall
 document.querySelector('#gallery').addEventListener('click', function(e){
   const img = e.target.closest('img[data-full]');
   if (!img) return;
-  document.querySelector('#lbImg').src = img.dataset.full;
+  const lb = document.querySelector('#lbImg');
+  lb.src = img.dataset.full;
+  lb.alt = img.alt || '相册里的一张图';
   document.querySelector('#lightbox').classList.add('on');
 });
 document.querySelector('#lightbox').addEventListener('click', function(){
@@ -665,7 +710,13 @@ function renderDiaryPage(){
   const list = $('#dList');
   const keys = Object.keys(diary).sort().reverse();
   if (!keys.length){
-    list.innerHTML = '<div class="empty">还没有写过。第一句最难，随便写。</div>';
+    list.innerHTML =
+      '<div class="empty" style="text-align:center;padding:28px 0">' +
+      '<div style="margin-bottom:14px">还没有写过。第一句最难，随便写。</div>' +
+      '<button class="btn" id="dEmptyWrite" style="padding:10px 22px;border-radius:999px">写今天</button>' +
+      '</div>';
+    const b = document.getElementById('dEmptyWrite');
+    if (b) b.onclick = () => openDEditor(today());
     return;
   }
   list.innerHTML = keys.map(k=>`
@@ -726,6 +777,7 @@ function renderHome(){
     ? `还剩 <b>${total-done}</b> 件 / 共 <b>${total}</b> 件`
     : '还没有任务';
   $('#streakText').textContent = streakDays();
+  const _sw = $('#streakWrap'); if (_sw) _sw.hidden = !conf.showStreak;
 
   const box = $('#tasks'); box.innerHTML = '';
   $('#taskEmpty').hidden = total > 0;
@@ -931,18 +983,30 @@ function renderStat(){
   const max = Math.max(1, ...counts);
   days.forEach((ds,i)=>{
     const el = document.createElement('div');
-    el.innerHTML = `<i style="height:${Math.round(counts[i]/max*58)||3}px"></i><span>${ds.slice(8)}</span>`;
+    const n = counts[i];
+    el.className = 'dbar' + (n ? ' on' : '');
+    el.innerHTML = `<b>${n ? n : ''}</b><span>${ds.slice(8)}</span>`;
     bars.appendChild(el);
   });
   const monthPrefix = today().slice(0,7);
-  $('#statRows').innerHTML = [
-    ['累计打卡', logs.length+' 次'],
-    ['打卡过的日子', new Set(logs.map(l=>l.date)).size+' 天'],
-    ['本月', logs.filter(l=>l.date.startsWith(monthPrefix)).length+' 次'],
-    ['当前连续', streakDays()+' 天'],
-    ['最长连续', longestStreak()+' 天'],
-    ['任务数', tasks.length+' 个']
-  ].map(([k,v])=>`<div class="kv"><span>${k}</span><b>${v}</b></div>`).join('');
+  const emptyHint = logs.length ? '' :
+    '<div style="font-size:13px;line-height:1.8;opacity:.72;margin:2px 0 12px">' +
+    '还没有记录。第一次打卡之后，这里才开始有数——现在先空着，不用管它。</div>';
+  const scorePct = Math.round(habitScore(null) * 100);
+  const dayCount = new Set(logs.map(l=>l.date)).size;
+  // 三个大数字（数字大、标签小）——一眼看见重点
+  $('#statRows').innerHTML = emptyHint + `
+    <div class="bignums">
+      <div class="bn"><b>${scorePct}<i>%</i></b><span>习惯强度</span></div>
+      <div class="bn"><b>${logs.length}</b><span>累计次数</span></div>
+      <div class="bn"><b>${dayCount}</b><span>打过卡的天</span></div>
+    </div>
+    <div class="kvgrid">
+      <div class="kv"><span>本月</span><b>${logs.filter(l=>l.date.startsWith(monthPrefix)).length} 次</b></div>
+      <div class="kv"><span>任务</span><b>${tasks.length} 个</b></div>
+      ${conf.showStreak ? `<div class="kv"><span>当前连续</span><b>${streakDays()} 天</b></div>
+      <div class="kv"><span>最长连续</span><b>${longestStreak()} 天</b></div>` : ''}
+    </div>`;
   const cnt = {};
   logs.forEach(l=>cnt[l.taskId]=(cnt[l.taskId]||0)+1);
   const rows = tasks.map(t=>[t, cnt[t.id]||0]).sort((a,b)=>b[1]-a[1]);
@@ -952,6 +1016,7 @@ function renderStat(){
 }
 function renderMe(){
   $('#soundBtn').textContent = conf.sound ? '开':'关';
+  const _ssb = $('#showStreakBtn'); if (_ssb) _ssb.textContent = conf.showStreak ? '开':'关';
   syncMusicUI();
   $('#themeSel').value = conf.theme;
   const box = $('#manageList'); box.innerHTML = '';
@@ -1063,6 +1128,10 @@ $('#tasks').addEventListener('keydown', e=>{
 $('#face').addEventListener('click', poke);
 $('#cal').addEventListener('click', e=>{ const ds=e.target.dataset.d; if (ds) showDay(ds); });
 
+$('#showStreakBtn').addEventListener('click', ()=>{
+  conf.showStreak = !conf.showStreak; saveAll(); renderMe(); renderHome(); renderStat();
+  try { toast(conf.showStreak ? '显示连续天数' : '不显示连续天数'); } catch(e) {}
+});
 $('#soundBtn').addEventListener('click', ()=>{ conf.sound=!conf.sound; saveAll(); renderMe(); toast('音效'+(conf.sound?'开':'关')); if (conf.sound) chime(); });
 $('#musBtn').addEventListener('click', ()=>{
   if (MUSIC.on) { musicStop(); conf.music=false; toast('音乐关'); }
