@@ -51,7 +51,7 @@
   html,body{margin:0;min-height:100%}
   body{background:var(--bg);color:var(--ink);
     font:16px/1.55 -apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;
-    padding-bottom:calc(76px + env(safe-area-inset-bottom))}
+    padding-bottom:calc(84px + env(safe-area-inset-bottom))}
   #bgwrap{position:fixed;inset:0;z-index:-1;overflow:hidden}
   #bgfx,#bgfx2{position:absolute;inset:0;background-size:cover;background-position:center bottom;
     background-repeat:no-repeat;transition:opacity 3.5s ease-in-out}
@@ -83,7 +83,7 @@
 
   /* 顶部：角色 + 气泡 */
   .hero{position:relative;display:flex;align-items:flex-end;gap:8px;margin:2px 0 10px}
-  .musbtn{position:absolute;right:0;top:-4px;width:42px;height:42px;border-radius:50%;
+  .musbtn{position:absolute;right:0;top:-4px;width:44px;height:44px;border-radius:50%;
     display:flex;align-items:center;justify-content:center;border:1px solid var(--edge-strong);
     background:var(--glass-strong);color:var(--sub);cursor:pointer;backdrop-filter:blur(10px)}
   .musbtn svg{width:17px;height:17px}
@@ -115,6 +115,8 @@
   .meter i{display:block;height:100%;width:0;border-radius:var(--r1);
     background:linear-gradient(90deg,var(--accent),var(--accent2));transition:width .45s ease}
   .statline{display:flex;justify-content:space-between;align-items:baseline;margin:0 2px 12px;
+    padding:7px 10px;border:1px solid var(--edge);border-radius:12px;background:var(--glass);
+    backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);
     font-size:var(--fs3);color:var(--ink);font-weight:500}
   .statline b{color:var(--ink);font-weight:800;font-variant-numeric:tabular-nums;font-size:var(--fs5)}
 
@@ -127,7 +129,8 @@
   .task .body{flex:1;min-width:0}
   .task .nm{font-weight:600;font-size:var(--fs6);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
   .task .sub{color:var(--sub);font-size:var(--fs2);margin-top:1px}
-  .go{flex:0 0 auto;width:42px;height:42px;border-radius:50%;border:1px solid var(--edge-strong);
+  .task .sub .edit-tip{color:var(--accent);border-bottom:1px dashed currentColor;margin-left:3px;white-space:nowrap}
+  .go{flex:0 0 auto;width:44px;height:44px;border-radius:50%;border:1px solid var(--edge-strong);
     background:var(--glass-strong);color:var(--accent);display:flex;align-items:center;justify-content:center;
     font-size:var(--fs5);font-weight:600;cursor:pointer;transition:transform .12s}
   .go:active{transform:scale(1.05,.92)}
@@ -199,7 +202,7 @@
     background:var(--glass-strong);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);
     border-top:1px solid var(--edge);padding:8px 0 calc(6px + env(safe-area-inset-bottom));z-index:6}
   nav button{background:none;border:0;color:var(--sub);display:flex;flex-direction:column;align-items:center;
-    gap:3px;font-size:var(--fs1);padding:2px 10px;cursor:pointer}
+    justify-content:center;gap:3px;font-size:var(--fs1);padding:4px 10px;min-width:48px;min-height:48px;cursor:pointer}
   nav svg{width:22px;height:22px}
   nav button.on{color:var(--accent)}
 
@@ -207,11 +210,12 @@
   .panel{padding:13px;margin-bottom:14px}
   .panel h3{font-size:var(--fs3);color:var(--sub);font-weight:600;margin-bottom:10px;letter-spacing:.02em}
   .row{display:flex;gap:8px}.row+.row{margin-top:8px}
-  input[type=text],select{width:100%;padding:10px;border:1px solid var(--edge-strong);border-radius:var(--r2);
+  input[type=text],select{width:100%;padding:10px;min-height:44px;border:1px solid var(--edge-strong);border-radius:var(--r2);
     background:var(--glass);color:inherit;font-size:var(--fs5);font-family:inherit;outline:none}
   input:focus,select:focus{border-color:var(--accent)}
   .btn{border:1px solid var(--edge-strong);border-radius:var(--r2);background:var(--glass);color:var(--ink);
-    font-size:var(--fs4);padding:10px 12px;font-weight:600;cursor:pointer}
+    min-width:44px;min-height:44px;font-size:var(--fs4);padding:10px 12px;font-weight:600;cursor:pointer;
+    box-shadow:1px 1px 0 rgba(32,35,43,.07)}
   .btn:disabled{opacity:.45;cursor:default}
   .btn.primary{background:var(--accent);color:#fff;border-color:transparent}
   .btn.wide{width:100%}
@@ -263,11 +267,46 @@
   #lightbox img{max-width:100%;max-height:88%;border-radius:var(--r3);
     box-shadow:0 18px 46px rgba(20,25,35,.28)}
   #lbHint{position:absolute;bottom:26px;left:0;right:0;text-align:center;font-size:var(--fs2);color:var(--sub)}
-  #toast{position:fixed;left:50%;bottom:calc(96px + env(safe-area-inset-bottom));transform:translateX(-50%) translateY(8px);
-    background:var(--glass-strong);color:var(--ink);border:1px solid var(--edge-strong);padding:9px 16px;border-radius:var(--rp);
-    font-size:var(--fs3);opacity:0;transition:.2s;pointer-events:none;z-index:9;max-width:82%;text-align:center;
+  #toast{position:fixed;left:50%;bottom:calc(104px + env(safe-area-inset-bottom));transform:translateX(-50%) translateY(8px);
+    background:var(--glass-strong);color:var(--ink);border:1px solid var(--edge-strong);padding:9px 16px;border-radius:14px 14px 14px 5px;
+    font-size:var(--fs3);opacity:0;transition:.2s;pointer-events:none;z-index:90;max-width:82%;text-align:center;
     backdrop-filter:blur(12px);box-shadow:var(--shadow-1)}
+  #toast::after{content:"";position:absolute;left:50%;bottom:-6px;width:11px;height:11px;
+    background:var(--glass-strong);border-right:1px solid var(--edge-strong);border-bottom:1px solid var(--edge-strong);
+    transform:translateX(-50%) rotate(45deg)}
   #toast.on{opacity:1;transform:translateX(-50%) translateY(0)}
+
+  /* 小满的便签：替掉浏览器自带的 confirm / prompt */
+  body.modal-open{overflow:hidden}
+  #modal{position:fixed;inset:0;z-index:80;display:flex;align-items:center;justify-content:center;padding:18px}
+  #modal[hidden]{display:none}
+  .modal-veil{position:absolute;inset:0;background:rgba(20,25,35,.36);
+    backdrop-filter:blur(5px);-webkit-backdrop-filter:blur(5px)}
+  .modal-card{position:relative;width:min(100%,360px);max-height:calc(100dvh - 40px);overflow:auto;
+    padding:16px 16px 13px;background:var(--glass-strong);border:1px solid var(--edge-strong);
+    border-radius:18px 18px 22px 7px;box-shadow:4px 5px 0 rgba(32,35,43,.16),var(--shadow-3);
+    backdrop-filter:blur(20px) saturate(1.1);-webkit-backdrop-filter:blur(20px) saturate(1.1);
+    animation:modalIn .18s ease-out}
+  @keyframes modalIn{from{opacity:0;transform:translateY(8px) scale(.98)}to{opacity:1;transform:none}}
+  @media (prefers-reduced-motion: reduce){.modal-card{animation:none}}
+  .modal-head{display:flex;align-items:flex-end;gap:8px;margin-bottom:8px}
+  .modal-head img{width:68px;height:auto;flex:0 0 auto;filter:drop-shadow(0 4px 8px rgba(0,0,0,.12))}
+  .modal-kicker{font-size:var(--fs2);letter-spacing:.08em;color:var(--accent);margin-bottom:2px}
+  .modal-head h3{font-size:var(--fs5);line-height:1.45;font-weight:600}
+  .modal-msg{font-size:var(--fs4);line-height:1.7;white-space:pre-wrap;margin-bottom:8px}
+  .modal-msg[hidden],.modal-body[hidden]{display:none}
+  .modal-actions{display:flex;justify-content:flex-end;gap:8px;margin-top:14px}
+  .modal-actions .btn{min-width:76px}
+  .btn.danger{background:var(--accent2);border-color:transparent;color:#fff}
+  .field{display:block;margin-top:10px}
+  .field>span{display:block;font-size:var(--fs2);color:var(--sub);margin-bottom:4px}
+  .field select,.field textarea{width:100%;border:1px solid var(--edge-strong);border-radius:var(--r2);
+    background:var(--glass);color:inherit;font:inherit;font-size:var(--fs4);outline:none}
+  .field select{padding:9px 10px;min-height:44px}
+  .field textarea{min-height:76px;resize:vertical;padding:9px 10px;line-height:1.6}
+  .field select:focus,.field textarea:focus{border-color:var(--accent)}
+  .empty-mascot{display:block;width:92px;height:auto;margin:0 auto 8px;opacity:.96}
+  .diary-empty b{color:var(--ink);font-weight:600}
 
   /* 大数字区：数字大、标签小；数字用等宽，刷新时不左右跳 */
   .bignums{display:flex;gap:8px;margin:4px 0 14px}
@@ -422,7 +461,7 @@
       <h3>关于</h3>
       <div class="kv"><span>背景音乐</span><span class="muted" style="text-align:right;max-width:62%">《Let Me Go（共创版）》<br>罐装毕加索</span></div>
       <div class="kv"><span>角色与插画</span><span class="muted" style="text-align:right;max-width:62%">小满 · 由 updream（Qwen-Image）生成</span></div>
-        <div class="kv"><span>版本</span><span class="muted" style="text-align:right;max-width:62%">v1209 · 有相册</span></div>
+        <div class="kv"><span>版本</span><span class="muted" style="text-align:right;max-width:62%">v1210 · 有便签</span></div>
       <p class="muted" style="margin:8px 0 0">数据不联网、不上传，只在这台设备。</p>
     </div>
   </section>
@@ -454,6 +493,24 @@
 </nav>
 
 <div id="lightbox"><img id="lbImg" alt=""><div id="lbHint">点一下关掉</div></div>
+<div id="modal" hidden>
+  <div class="modal-veil" data-modal-cancel></div>
+  <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="modalTitle" aria-describedby="modalMsg">
+    <div class="modal-head">
+      <img id="modalMascot" src="img/chin.webp" alt="">
+      <div>
+        <div class="modal-kicker" id="modalKicker">小满的便签</div>
+        <h3 id="modalTitle"></h3>
+      </div>
+    </div>
+    <div class="modal-msg" id="modalMsg"></div>
+    <div class="modal-body" id="modalBody" hidden></div>
+    <div class="modal-actions">
+      <button class="btn" id="modalCancel" data-modal-cancel>先不要</button>
+      <button class="btn primary" id="modalOk" data-modal-ok>好</button>
+    </div>
+  </div>
+</div>
 <div id="toast"></div>
 <input type="file" id="file" accept="application/json" hidden>
 
@@ -471,6 +528,83 @@ function toast(msg){
   clearTimeout(toastTimer);
   toastTimer = setTimeout(() => t.classList.remove('on'), 2200);
 }
+
+/* 小满的便签弹窗：确认 / 补记共用，替掉浏览器原生 confirm、prompt */
+const modalEl = document.getElementById('modal');
+let modalReturnFocus = null, modalResolve = null, modalOnConfirm = null;
+
+function finishDialog(result){
+  if (!modalEl || !modalResolve) return;
+  const resolve = modalResolve;
+  modalResolve = null; modalOnConfirm = null;
+  modalEl.hidden = true;
+  document.body.classList.remove('modal-open');
+  const back = modalReturnFocus; modalReturnFocus = null;
+  if (back && document.contains(back) && back.focus){
+    try { back.focus({ preventScroll: true }); } catch { try { back.focus(); } catch {} }
+  }
+  resolve(result);
+}
+
+function openDialog(opts){
+  if (!modalEl) return Promise.resolve(null);
+  if (modalResolve) finishDialog(null);
+  const o = opts || {};
+  modalEl.querySelector('#modalKicker').textContent = o.kicker || '小满的便签';
+  modalEl.querySelector('#modalTitle').textContent = o.title || '问你一句';
+  const msg = modalEl.querySelector('#modalMsg');
+  msg.textContent = o.message || '';
+  msg.hidden = !o.message;
+  const body = modalEl.querySelector('#modalBody');
+  body.replaceChildren();
+  if (o.body) body.appendChild(o.body);
+  body.hidden = !o.body;
+  modalEl.querySelector('#modalMascot').src = o.mascot || (o.danger ? 'img/surprised.webp' : 'img/chin.webp');
+  const cancel = modalEl.querySelector('#modalCancel');
+  const ok = modalEl.querySelector('#modalOk');
+  cancel.textContent = o.cancelText || '先不要';
+  ok.textContent = o.confirmText || '好';
+  ok.className = 'btn ' + (o.danger ? 'danger' : 'primary');
+  modalOnConfirm = o.onConfirm || (() => true);
+  modalReturnFocus = document.activeElement;
+  modalEl.hidden = false;
+  document.body.classList.add('modal-open');
+  modalEl.querySelector('.modal-card').scrollTop = 0;
+  modalResolve = null;
+  return new Promise(resolve => {
+    modalResolve = resolve;
+    const target = modalEl.querySelector('[data-autofocus]') || (o.danger ? cancel : ok);
+    setTimeout(() => { if (modalResolve && target && document.contains(target)) target.focus({ preventScroll: true }); }, 30);
+  });
+}
+
+function uiConfirm(opts){ return openDialog(opts); }
+
+modalEl.addEventListener('click', e => {
+  if (e.target.closest('[data-modal-cancel]')){ finishDialog(null); return; }
+  if (!e.target.closest('[data-modal-ok]') || !modalResolve) return;
+  let result = true;
+  try { result = modalOnConfirm(modalEl.querySelector('#modalBody')); }
+  catch (err){ console.error(err); toast('出了点小问题，再试一次'); return; }
+  if (result !== false && result !== null && result !== undefined) finishDialog(result);
+});
+
+modalEl.addEventListener('keydown', e => {
+  if (e.key === 'Escape'){ e.preventDefault(); finishDialog(null); return; }
+  if ((e.ctrlKey || e.metaKey) && e.key === 'Enter'){
+    e.preventDefault();
+    const ok = modalEl.querySelector('#modalOk'); if (ok) ok.click();
+    return;
+  }
+  if (e.key !== 'Tab') return;
+  const items = Array.from(modalEl.querySelectorAll('button:not([disabled]),select,textarea,input:not([type="hidden"]):not([disabled])'))
+    .filter(el => el.offsetParent !== null);
+  if (!items.length) return;
+  const at = items.indexOf(document.activeElement);
+  if (e.shiftKey && at <= 0){ e.preventDefault(); items[items.length - 1].focus(); }
+  else if (!e.shiftKey && at === items.length - 1){ e.preventDefault(); items[0].focus(); }
+});
+
 const pad = n => String(n).padStart(2,'0');
 const dstr = d => `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`;
 const today = () => dstr(new Date());
@@ -645,7 +779,8 @@ function slot(){
 }
 
 /* ========== 数据计算 ========== */
-const doneToday = id => logs.some(l => l.date === today() && l.taskId === id);
+const todayLogFor = id => logs.filter(l => l.date === today() && l.taskId === id).slice(-1)[0];
+const doneToday = id => !!todayLogFor(id);
 function streakDays(){
   const set = new Set(logs.map(l => l.date));
   let cur = 0; const d = new Date();
@@ -770,12 +905,11 @@ function renderDiaryPage(){
   const keys = Object.keys(diary).sort().reverse();
   if (!keys.length){
     list.innerHTML =
-      '<div class="empty" style="text-align:center;padding:28px 0">' +
-      '<div style="margin-bottom:14px">还没有写过。第一句最难，随便写。</div>' +
-      '<button class="btn" id="dEmptyWrite" style="padding:10px 22px;border-radius:999px">写今天</button>' +
+      '<div class="empty diary-empty" style="text-align:center;padding:22px 0 28px">' +
+      '<img class="empty-mascot" src="img/chin.webp" alt="">' +
+      '<div style="margin-bottom:3px"><b>今天还没写。</b></div>' +
+      '<div style="font-size:var(--fs3)">第一句最难，随便写。</div>' +
       '</div>';
-    const b = document.getElementById('dEmptyWrite');
-    if (b) b.onclick = () => openDEditor(today());
     return;
   }
   list.innerHTML = keys.map(k=>`
@@ -805,9 +939,13 @@ $('#dSave').addEventListener('click', ()=>{
   diary[dEditingDate] = v; saveAll(); dirty.stat = true;
   closeDEditor(); renderDiaryPage(); toast('存下了');
 });
-$('#dDel').addEventListener('click', ()=>{
+$('#dDel').addEventListener('click', async ()=>{
   if (!dEditingDate || !diary[dEditingDate]) return;
-  if (!confirm('删掉这天的日记？')) return;
+  if (!await uiConfirm({
+    title:'删掉这天的日记？',
+    message:'删掉后，这天的日记就不在了。\n你还能在「我的 → 数据」撤销上一步。',
+    confirmText:'删掉', cancelText:'留着', danger:true
+  })) return;
   snapshot('删日记');
   delete diary[dEditingDate]; dirty.stat = true; saveAll(); closeDEditor(); renderDiaryPage();
 });
@@ -831,7 +969,7 @@ function renderHome(){
   }
   $('#greet').textContent = greetCache.text;
   const d = new Date(), sn = solarNow();
-  $('#greetSub').textContent = `${d.getMonth()+1} 月 ${d.getDate()} 日 · ${sn.cur.name} 第 ${sn.dayNo} 天 · 距${sn.next.name} ${sn.daysToNext} 天`;
+  $('#greetSub').innerHTML = `${d.getMonth()+1}月${d.getDate()}日 · ${sn.cur.name}第${sn.dayNo}天<br>距${sn.next.name}还有${sn.daysToNext}天`;
 
   const total = tasks.length, done = tasks.filter(t=>doneToday(t.id)).length;
   $('#meterFill').style.width = total ? (done/total*100)+'%' : '0%';
@@ -844,25 +982,29 @@ function renderHome(){
   const box = $('#tasks'); box.innerHTML = '';
   $('#taskEmpty').hidden = total > 0;
   tasks.forEach(t => {
-    const isDone = doneToday(t.id);
-    const editing = (editingId === t.id) && !isDone;
-    const lastNote = logs.filter(l => l.taskId === t.id && l.note && l.date === today()).slice(-1)[0];
+    const todayLog = todayLogFor(t.id);
+    const isDone = !!todayLog;
+    const editing = editingId === t.id;
+    const sub = isDone
+      ? (todayLog.note ? '今天：' + esc(todayLog.note) + ' <span class="edit-tip">改</span>' : '今天已完成 <span class="edit-tip">改</span>')
+      : lastGapText(t.id);
     const el = document.createElement('div');
     el.className = 'task glass' + (isDone ? ' done' : '') + (editing ? ' editing' : '');
     el.dataset.id = t.id;
     el.innerHTML = `<span class="ico">${iconOf(t.icon)}</span>
       <div class="body">
         <div class="nm">${esc(t.name)}</div>
-        <div class="sub">${isDone ? (lastNote ? '今天：' + esc(lastNote.note) : '今天已完成') : lastGapText(t.id)}</div>
+        <div class="sub">${sub}</div>
       </div>
       <div class="stamp">已完成</div>
       <button class="go" data-go="${t.id}">${isDone ? '✓' : 'GO'}</button>
       <div class="editor">
-        <textarea data-input="${t.id}" placeholder="今天具体学了什么？写一句就能打卡" maxlength="200"></textarea>
+        <textarea data-input="${t.id}" placeholder="今天具体学了什么？写一句就能打卡" maxlength="200">${isDone && todayLog.note ? esc(todayLog.note) : ''}</textarea>
         <div class="row">
-          <span class="hint">写一句才算数</span>
-          <button class="btn" data-cancel="${t.id}">取消</button>
-          <button class="btn primary" data-submit="${t.id}">记下</button>
+          <span class="hint">${isDone ? '改一句也行' : '写一句才算数'}</span>
+          ${isDone ? `<button class="btn" data-remove="${t.id}">删今天</button>` : ''}
+          <button class="btn" data-cancel="${t.id}">${isDone ? '先不改' : '取消'}</button>
+          <button class="btn primary" data-submit="${t.id}">${isDone ? '改好' : '记下'}</button>
         </div>
       </div>`;
     box.appendChild(el);
@@ -902,8 +1044,24 @@ function spawnHitFx(x, y){
 function punch(taskId, note){
   if (!taskId) return;
   const t = tasks.find(x=>x.id===taskId);
-  if (!t || doneToday(taskId)) { toast('这件今天已经打过了'); return; }
+  if (!t) return;
   const text = (note || '').trim();
+  const existing = todayLogFor(taskId);
+
+  /* 已完成的那张卡再点开：改字或删掉今天这一条，不新增一条。 */
+  if (existing){
+    if (!text){ toast('写一句今天学了什么'); editingId = taskId; renderHome(); focusEditor(taskId); return; }
+    if (text === (existing.note || '')){ editingId = null; renderHome(); return; }
+    snapshot('改打卡·' + t.name);
+    existing.note = text;
+    existing.editedAt = Date.now();
+    editingId = null;
+    saveAll(); dirty.stat = true; dirty.cal = true;
+    renderHome();
+    toast('改好了');
+    return;
+  }
+
   if (!text) { toast('先写一句今天学了什么'); editingId = taskId; renderHome(); focusEditor(taskId); return; }
   snapshot('打卡·' + t.name);
   logs.push({ id: Date.now()+'-'+Math.random().toString(36).slice(2,6), taskId, date: today(), note: text, ts: Date.now() });
@@ -925,6 +1083,24 @@ function punch(taskId, note){
   toast(n >= 3 ? `${after} 连续 ${n} 天。` : after);
   holdFaceUntil = Date.now() + 1400;
   setTimeout(renderHome, 1200);
+}
+
+async function removeTodayLog(taskId){
+  const t = tasks.find(x=>x.id===taskId);
+  const existing = todayLogFor(taskId);
+  if (!t || !existing) return;
+  const ok = await uiConfirm({
+    title:'删掉今天这一条？',
+    message:`「${t.name}」今天会回到没打卡的样子。\n删错了，还能在「我的 → 数据」撤销上一步。`,
+    confirmText:'删掉', cancelText:'留着', danger:true
+  });
+  if (!ok) return;
+  snapshot('删打卡·' + t.name);
+  logs = logs.filter(l => l !== existing);
+  editingId = null;
+  saveAll(); dirty.stat = true; dirty.cal = true;
+  renderHome();
+  toast('删掉了');
 }
 
 function focusEditor(id){
@@ -1004,18 +1180,30 @@ function showDay(ds){
 }
 
 /* 补记：给过去某天补一条 */
-function openBackfill(ds){
-  const opts = tasks.map(t=>`<option value="${t.id}">${esc(t.name)}</option>`).join('');
-  const name = prompt('补哪件事？填序号或名字：\n' + tasks.map((t,i)=>`${i+1}. ${t.name}`).join('\n'), '1');
-  if (!name) return;
-  let target = tasks.find(t=>String(tasks.indexOf(t)+1)===name.trim()) || tasks.find(t=>t.name===name.trim());
-  if (!target && name.trim()) target = tasks.find(t=>t.name.includes(name.trim()));
+async function openBackfill(ds){
+  if (!tasks.length){ toast('还没有任务，去「我的」加一个'); return; }
+  const form = document.createElement('div');
+  form.innerHTML = `<label class="field"><span>补哪件事</span><select id="bfTask" data-autofocus>${tasks.map(t=>`<option value="${esc(t.id)}">${esc(t.name)}</option>`).join('')}</select></label>
+    <label class="field"><span>那天学了什么</span><textarea id="bfNote" maxlength="200" placeholder="一句就够"></textarea></label>`;
+  const res = await openDialog({
+    kicker:'翻回那一天', title:`补记 ${ds}`, message:'那天漏了哪一笔？补上就好。',
+    body:form, confirmText:'补上', cancelText:'先不',
+    onConfirm:()=>{
+      const sel = form.querySelector('#bfTask'), note = form.querySelector('#bfNote');
+      const taskId = sel ? sel.value : '';
+      const text = note ? note.value.trim() : '';
+      if (!taskId) return null;
+      if (!text){ toast('写一句才记'); if (note) note.focus(); return null; }
+      if (logs.some(l=>l.taskId===taskId && l.date===ds)){ toast('这件事那天已经记过了'); return null; }
+      return { taskId, note:text };
+    }
+  });
+  if (!res) return;
+  const target = tasks.find(t=>t.id===res.taskId);
   if (!target){ toast('没找到这个任务'); return; }
-  const note = prompt('那天学了什么？（一句就够）', '');
-  if (!note || !note.trim()){ toast('写一句才记'); return; }
   snapshot('补记·' + target.name);
   logs.push({ id: Date.now()+'-'+Math.random().toString(36).slice(2,6), taskId: target.id,
-              date: ds, note: note.trim(), ts: Date.now(), backfill: true });
+              date: ds, note: res.note, ts: Date.now(), backfill: true });
   saveAll(); dirty.stat = true; dirty.cal = true;
   renderCal(); showDay(ds); toast('补上了');
 }
@@ -1287,6 +1475,8 @@ function go(v){
 /* ========== 交互绑定 ========== */
 document.querySelectorAll('nav button').forEach(b=>b.addEventListener('click', ()=>go(b.dataset.v)));
 $('#tasks').addEventListener('click', e=>{
+  const remove = e.target.closest('[data-remove]');
+  if (remove){ removeTodayLog(remove.dataset.remove); return; }
   const submit = e.target.closest('[data-submit]');
   if (submit){
     const id = submit.dataset.submit;
@@ -1297,10 +1487,10 @@ $('#tasks').addEventListener('click', e=>{
   const cancel = e.target.closest('[data-cancel]');
   if (cancel){ editingId = null; renderHome(); return; }
 
+  if (e.target.closest('.editor')) return;
   const card = e.target.closest('.task');
   if (!card) return;
   const id = card.dataset.id;
-  if (doneToday(id)){ toast('这件今天打过了'); return; }
   if (editingId === id){ focusEditor(id); return; }
   editingId = id; renderHome(); focusEditor(id);
 });
@@ -1340,18 +1530,22 @@ $('#addTask').addEventListener('click', ()=>{
   tasks.push({ id:'t'+Date.now(), name, icon:'star' });
   $('#newTask').value=''; saveAll(); renderAll(); toast('加好了');
 });
-$('#manageList').addEventListener('click', e=>{
+$('#manageList').addEventListener('click', async e=>{
   const id = e.target.dataset.del; if (!id) return;
   const victim = tasks.find(t=>t.id===id);
   if (!victim) return;
-  if (!confirm('删掉这个任务？已打的卡会保留。')) return;
+  if (!await uiConfirm({
+    title:'删掉这个任务？',
+    message:`「${victim.name}」会从主页收起来，打过的卡和日记还留着。`,
+    confirmText:'删掉', cancelText:'再想想', danger:true
+  })) return;
   snapshot('删任务·' + victim.name);
   tasks = tasks.filter(t=>t.id!==id); saveAll(); renderAll(); toast('删掉了');
 });
 $('#exp').addEventListener('click', ()=>{
   conf.lastExport = Date.now();
   saveAll(); renderMe();
-  const payload = { schemaVersion: BACKUP_VERSION, appVersion: 'v1205', tasks, logs, conf, diary, exportedAt:new Date().toISOString() };
+  const payload = { schemaVersion: BACKUP_VERSION, appVersion: 'v1210', tasks, logs, conf, diary, exportedAt:new Date().toISOString() };
   const blob = new Blob([JSON.stringify(payload,null,2)], {type:'application/json'});
   const a = document.createElement('a');
   a.href = URL.createObjectURL(blob); a.download = `打卡备份-${today()}.json`; a.click();
@@ -1374,7 +1568,11 @@ $('#file').addEventListener('change', async e=>{
     const addTasks = incomingTasks.filter(t =>
       t && typeof t.id === 'string' && typeof t.name === 'string' && t.id && t.name.trim() && !tasks.some(x => x.id === t.id));
     if (!add.length && !addTasks.length && !addDiary.length) { toast('这份备份里没有新增内容'); return; }
-    if (!confirm(`备份里有：${nLogs.length} 条打卡、${incomingTasks.length} 个任务、${Object.keys(incoming).length} 篇日记。\n能新增：${add.length} 条打卡、${addTasks.length} 个任务、${addDiary.length} 篇日记。\n合并进现有数据，不删除现有记录。继续吗？`)) return;
+    if (!await uiConfirm({
+      title:'把这份备份合进来？',
+      message:`备份里有：${nLogs.length} 条打卡、${incomingTasks.length} 个任务、${Object.keys(incoming).length} 篇日记。\n能新增：${add.length} 条打卡、${addTasks.length} 个任务、${addDiary.length} 篇日记。\n合并进现有数据，不删除现有记录。`,
+      confirmText:'合并进来', cancelText:'先不'
+    })) return;
     snapshot('导入备份');
     logs = logs.concat(add);
     for (const k of addDiary) diary[k] = incoming[k];
@@ -1385,9 +1583,11 @@ $('#file').addEventListener('change', async e=>{
   }catch{ toast('这个文件读不出来'); }
   finally { e.target.value=''; }
 });
-$('#clear').addEventListener('click', ()=>{
-  if (!confirm('清空所有打卡、日记和任务？设置会保留。')) return;
-  if (!confirm('真的要清空？建议先导出备份。')) return;
+$('#clear').addEventListener('click', async ()=>{
+  if (!await uiConfirm({
+    title:'真的要清空吗？', message:'所有打卡、日记和任务都会清掉，设置会留着。\n舍不得的话，先点「先不」，去导出一份备份。',
+    confirmText:'清空', cancelText:'先不', danger:true
+  })) return;
   snapshot('清空全部');
   logs=[]; diary={}; tasks=[]; said=[];
   saveAll(); renderAll(); toast('清空了');
