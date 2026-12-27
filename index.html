@@ -178,6 +178,7 @@
     100%{transform:translate(0,0) rotate(-6deg) scale(.72)}
   }
   @media (prefers-reduced-motion: reduce){
+    #bgfx,#bgfx2{transition:none}
     .hit-fx{display:none}
     .go:active{transform:none}
     .stamp.in{animation:none;opacity:1;transform:translateY(-50%) rotate(-12deg)}
@@ -421,7 +422,7 @@
       <h3>关于</h3>
       <div class="kv"><span>背景音乐</span><span class="muted" style="text-align:right;max-width:62%">《Let Me Go（共创版）》<br>罐装毕加索</span></div>
       <div class="kv"><span>角色与插画</span><span class="muted" style="text-align:right;max-width:62%">小满 · 由 updream（Qwen-Image）生成</span></div>
-        <div class="kv"><span>版本</span><span class="muted" style="text-align:right;max-width:62%">v1207 · 有相册</span></div>
+        <div class="kv"><span>版本</span><span class="muted" style="text-align:right;max-width:62%">v1208 · 有相册</span></div>
       <p class="muted" style="margin:8px 0 0">数据不联网、不上传，只在这台设备。</p>
     </div>
   </section>
@@ -1136,59 +1137,149 @@ function renderView(v){
   if (v === 'me'){ renderMe(); dirty.me = false; }
 }
 
-/* ========== 导航 ========== */
-/* 所有页面共用一个大池子，每次随机抽一张（不连着重复） */
+/* ========== 导航 / 背景切换 ========== */
+/* BG_POOL 是所有背景的清单；实际按页面从各自的袋里取，首页先认时段。 */
 const BG_POOL = [
   'img/home_morning.jpg', 'img/home_dusk.jpg', 'img/home_night.jpg',
   'img/bg_cal.jpg', 'img/bg_stat.jpg', 'img/bg_me.jpg', 'img/bg_diary.jpg',
   'img/bg_rain.jpg', 'img/bg_library.jpg', 'img/bg_window_sea.jpg', 'img/bg_diary_ink.jpg',
   'img/bg_sisters.webp'
 ];
+const FAVORITE_BG = 'img/bg_sisters.webp';
+const VIEW_POOLS = {
+  cal: ['img/bg_cal.jpg', FAVORITE_BG],
+  stat: ['img/bg_stat.jpg', 'img/bg_library.jpg', FAVORITE_BG],
+  diary: ['img/bg_diary.jpg', 'img/bg_diary_ink.jpg', 'img/bg_window_sea.jpg', FAVORITE_BG],
+  me: ['img/bg_me.jpg', 'img/bg_rain.jpg', 'img/bg_library.jpg', FAVORITE_BG]
+};
 const SLIDE_MS = 12000;         // 每张停 12 秒（以前 5 秒，换太快晃眼）
-let slideTimer = null, curBg = '', front = 1;
+let slideTimer = null, curBg = '', front = 1, currentView = 'home', paintSeq = 0;
+const bgBags = {}, bgBagSig = {}, bgReady = new Map();
 
-function pickBg(){
-  if (BG_POOL.length === 1) return BG_POOL[0];
-  let b = curBg;
-  while (b === curBg) b = BG_POOL[Math.floor(Math.random() * BG_POOL.length)];
-  return b;
+function homeBgForHour(){
+  const h = new Date().getHours();
+  if (h >= 5 && h < 10) return 'img/home_morning.jpg';
+  if (h >= 16 && h < 19) return 'img/home_dusk.jpg';
+  if (h >= 19 || h < 5) return 'img/home_night.jpg';
+  return 'img/home_morning.jpg';
+}
+
+function poolFor(view){
+  if (view === 'home') return [homeBgForHour(), FAVORITE_BG];
+  return VIEW_POOLS[view] || BG_POOL;
+}
+
+function shuffledCopy(list){
+  const a = list.slice();
+  for (let i = a.length - 1; i > 0; i--){
+    const j = Math.floor(Math.random() * (i + 1));
+    [a[i], a[j]] = [a[j], a[i]];
+  }
+  return a;
+}
+
+/* 洗牌袋：一轮里每张只发一次；新一轮第一张不等于上一轮的末张。 */
+function nextBgForView(view, exclude){
+  const pool = poolFor(view);
+  const sig = pool.join('|');
+  if (bgBagSig[view] !== sig) { bgBagSig[view] = sig; bgBags[view] = shuffledCopy(pool); }
+  let arr = bgBags[view];
+  if (!arr.length) arr = bgBags[view] = shuffledCopy(pool);
+  if (arr[0] === exclude){
+    if (arr.length > 1){
+      const j = 1 + Math.floor(Math.random() * (arr.length - 1));
+      [arr[0], arr[j]] = [arr[j], arr[0]];
+    } else {
+      arr = bgBags[view] = shuffledCopy(pool);
+      if (arr[0] === exclude) return null;
+    }
+  }
+  return arr.shift();
 }
 
 /* 交叉淡入：把新图放到背面那层，拉满透明度，再把旧层淡掉 */
 const layer = () => front === 1 ? $('#bgfx') : $('#bgfx2');
 const backLayer = () => front === 1 ? $('#bgfx2') : $('#bgfx');
 
-function paintBg(url, instant){
-  const a = layer(), b = backLayer();
-  if (!a || !b || !url) return;
-  curBg = url;
+function prepareBg(url){
+  if (!url) return Promise.resolve(false);
+  if (bgReady.has(url)) return bgReady.get(url);
+  const p = new Promise(resolve => {
+    const img = new Image();
+    img.onload = () => {
+      if (img.decode) img.decode().then(() => resolve(true)).catch(() => resolve(true));
+      else resolve(true);
+    };
+    img.onerror = () => resolve(false);
+    img.src = url;
+  });
+  bgReady.set(url, p);
+  p.then(ok => { if (!ok) bgReady.delete(url); });
+  return p;
+}
+
+function warmPool(view){
+  const urls = poolFor(view);
+  setTimeout(() => {
+    if (currentView !== view) return;
+    urls.forEach(u => { if (u !== curBg) prepareBg(u); });
+  }, 1200);
+}
+
+async function paintBg(url, instant){
+  if (!url) return false;
+  const seq = ++paintSeq;
   if (instant){
+    const a = layer(), b = backLayer();
+    if (!a || !b) return false;
+    curBg = url;
     a.style.transition = 'none';
     a.style.backgroundImage = 'url(' + url + ')';
     a.style.opacity = 1;
     b.style.opacity = 0;
     void a.offsetWidth;
     a.style.transition = '';
-    return;
+    return true;
   }
+  const ok = await prepareBg(url);
+  if (!ok || seq !== paintSeq) return false;
+  const a = layer(), b = backLayer();
+  if (!a || !b) return false;
+  curBg = url;
   b.style.backgroundImage = 'url(' + url + ')';
   b.style.opacity = 1;
   a.style.opacity = 0;
   front = front === 1 ? 2 : 1;
+  return true;
+}
+
+function stopSlides(){
+  clearInterval(slideTimer);
+  slideTimer = null;
+}
+
+function advanceBg(){
+  if (document.hidden || MQ_REDUCE.matches) return;
+  const url = nextBgForView(currentView, curBg);
+  if (url) paintBg(url, false);
 }
 
 function startSlides(){
-  clearInterval(slideTimer);
-  slideTimer = setInterval(function(){ paintBg(pickBg(), false); }, SLIDE_MS);
+  stopSlides();
+  if (MQ_REDUCE.matches || document.hidden) return;
+  slideTimer = setInterval(advanceBg, SLIDE_MS);
 }
 
 function go(v){
   document.querySelectorAll('.view').forEach(e=>e.classList.remove('on'));
   const el = $('#v-'+v); if (el) el.classList.add('on');
   document.querySelectorAll('nav button').forEach(b=>b.classList.toggle('on', b.dataset.v===v));
-  // 切页也换一张新的
-  paintBg(pickBg(), false);
+  // 切页：只从本页的袋里取；减少动态效果时直接换，不淡入
+  currentView = v;
+  const next = nextBgForView(v, curBg);
+  if (next) paintBg(next, MQ_REDUCE.matches);
   startSlides();
+  warmPool(v);
   if (dirty[v] !== false) renderView(v);
   window.scrollTo(0,0);
 }
@@ -1312,6 +1403,8 @@ function applyTheme(){
 const MQ_DARK = matchMedia('(prefers-color-scheme: dark)');
 const MQ_REDUCE = matchMedia('(prefers-reduced-motion: reduce)');
 MQ_DARK.addEventListener('change', applyTheme);
+MQ_REDUCE.addEventListener('change', ()=>{ if (MQ_REDUCE.matches) stopSlides(); else startSlides(); });
+document.addEventListener('visibilitychange', ()=>{ if (document.hidden) stopSlides(); else if (!MQ_REDUCE.matches) startSlides(); });
 
 function makeDust(){
   const box = $('#dust');
@@ -1333,8 +1426,9 @@ renderAll();
 syncMusicUI();
 if (conf.music) toast('音乐上次是开的，点右上角继续');
 $('#bgwrap').id = 'bgwrap';
-paintBg(pickBg(), true);
+paintBg(homeBgForHour(), true);
 startSlides();
+warmPool('home');
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(()=>{});
 </script>
 </body>
