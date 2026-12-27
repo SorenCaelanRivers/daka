@@ -130,7 +130,7 @@
   .go{flex:0 0 auto;width:42px;height:42px;border-radius:50%;border:1px solid var(--edge-strong);
     background:var(--glass-strong);color:var(--accent);display:flex;align-items:center;justify-content:center;
     font-size:var(--fs5);font-weight:600;cursor:pointer;transition:transform .12s}
-  .go:active{transform:scale(.92)}
+  .go:active{transform:scale(1.05,.92)}
   .task.done{opacity:.62}
   .task.done .go{background:var(--ok);border-color:transparent;color:#fff}
   .task.done .nm{text-decoration:line-through;text-decoration-color:var(--edge-strong)}
@@ -155,6 +155,33 @@
   @keyframes stampIn{0%{opacity:0;transform:translateY(-50%) rotate(-24deg) scale(.4)}
     60%{opacity:1;transform:translateY(-50%) rotate(-12deg) scale(1.12)}
     100%{opacity:1;transform:translateY(-50%) rotate(-12deg) scale(1)}}
+
+  /* 打卡命中：只在这一拍出现。两色小楔形 + 一个拟声词，靠缩小离场。 */
+  .hit-fx{position:fixed;left:0;top:0;width:0;height:0;z-index:35;pointer-events:none}
+  .hit-fx i{position:absolute;left:-4px;top:-12px;width:8px;height:24px;
+    background:var(--accent2);border:2px solid var(--ink);border-radius:3px 3px 7px 7px;
+    box-shadow:2px 2px 0 var(--ink);transform-origin:50% 100%;
+    animation:hitTick .46s cubic-bezier(.2,1.5,.4,1) both}
+  .hit-fx .sfx{position:absolute;left:-42px;top:-53px;white-space:nowrap;
+    font:italic 900 27px/1 "Hiragino Sans","Yu Gothic UI","Yu Gothic","MS Gothic",sans-serif;
+    color:var(--accent2);-webkit-text-stroke:2px var(--ink);paint-order:stroke fill;
+    text-shadow:2px 2px 0 var(--ink);
+    animation:hitWord .58s cubic-bezier(.2,1.5,.4,1) both}
+  @keyframes hitTick{
+    0%{transform:translate(0,0) rotate(var(--r)) scale(.15)}
+    55%{transform:translate(var(--x),var(--y)) rotate(var(--r)) scale(1)}
+    100%{transform:translate(calc(var(--x)*1.12),calc(var(--y)*1.12)) rotate(var(--r)) scale(.08)}
+  }
+  @keyframes hitWord{
+    0%{transform:translate(-10px,10px) rotate(-12deg) scale(.3)}
+    55%{transform:translate(2px,-2px) rotate(-6deg) scale(1.12)}
+    100%{transform:translate(0,0) rotate(-6deg) scale(.72)}
+  }
+  @media (prefers-reduced-motion: reduce){
+    .hit-fx{display:none}
+    .go:active{transform:none}
+    .stamp.in{animation:none;opacity:1;transform:translateY(-50%) rotate(-12deg)}
+  }
 
   /* +10 飘字 */
   .plus{position:fixed;z-index:40;color:var(--accent2);font-weight:700;font-size:var(--fs5);pointer-events:none;
@@ -394,7 +421,7 @@
       <h3>关于</h3>
       <div class="kv"><span>背景音乐</span><span class="muted" style="text-align:right;max-width:62%">《Let Me Go（共创版）》<br>罐装毕加索</span></div>
       <div class="kv"><span>角色与插画</span><span class="muted" style="text-align:right;max-width:62%">小满 · 由 updream（Qwen-Image）生成</span></div>
-        <div class="kv"><span>版本</span><span class="muted" style="text-align:right;max-width:62%">v1205 · 有相册</span></div>
+        <div class="kv"><span>版本</span><span class="muted" style="text-align:right;max-width:62%">v1206 · 有相册</span></div>
       <p class="muted" style="margin:8px 0 0">数据不联网、不上传，只在这台设备。</p>
     </div>
   </section>
@@ -856,6 +883,21 @@ function renderHome(){
 /* ========== 打卡 ========== */
 let editingId = null;   // 正在填内容的那张卡
 
+function spawnHitFx(x, y){
+  if (MQ_REDUCE.matches) return;
+  const fx = document.createElement('div');
+  fx.className = 'hit-fx';
+  fx.style.left = x + 'px';
+  fx.style.top = y + 'px';
+  fx.innerHTML = '<i style="--x:-36px;--y:-30px;--r:-34deg"></i>' +
+    '<i style="--x:34px;--y:-30px;--r:31deg"></i>' +
+    '<i style="--x:-32px;--y:28px;--r:151deg"></i>' +
+    '<i style="--x:34px;--y:26px;--r:-147deg"></i>' +
+    '<b class="sfx">ポン</b>';
+  document.body.appendChild(fx);
+  setTimeout(() => fx.remove(), 660);
+}
+
 function punch(taskId, note){
   if (!taskId) return;
   const t = tasks.find(x=>x.id===taskId);
@@ -874,10 +916,7 @@ function punch(taskId, note){
     if (stamp){ stamp.classList.add('in'); }
     const go = card.querySelector('.go'); if (go) go.textContent = '✓';
     const r = card.getBoundingClientRect();
-    const plus = document.createElement('div');
-    plus.className = 'plus'; plus.textContent = '+10';
-    plus.style.left = (r.right - 46) + 'px'; plus.style.top = (r.top + 6) + 'px';
-    document.body.appendChild(plus); setTimeout(()=>plus.remove(), 950);
+    spawnHitFx(r.right - 88, r.top + r.height / 2);
     setFace('proud', 'proud');
   }
   const n = streakDays();
