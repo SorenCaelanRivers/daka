@@ -422,7 +422,7 @@
       <h3>关于</h3>
       <div class="kv"><span>背景音乐</span><span class="muted" style="text-align:right;max-width:62%">《Let Me Go（共创版）》<br>罐装毕加索</span></div>
       <div class="kv"><span>角色与插画</span><span class="muted" style="text-align:right;max-width:62%">小满 · 由 updream（Qwen-Image）生成</span></div>
-        <div class="kv"><span>版本</span><span class="muted" style="text-align:right;max-width:62%">v1208 · 有相册</span></div>
+        <div class="kv"><span>版本</span><span class="muted" style="text-align:right;max-width:62%">v1209 · 有相册</span></div>
       <p class="muted" style="margin:8px 0 0">数据不联网、不上传，只在这台设备。</p>
     </div>
   </section>
@@ -1143,14 +1143,14 @@ const BG_POOL = [
   'img/home_morning.jpg', 'img/home_dusk.jpg', 'img/home_night.jpg',
   'img/bg_cal.jpg', 'img/bg_stat.jpg', 'img/bg_me.jpg', 'img/bg_diary.jpg',
   'img/bg_rain.jpg', 'img/bg_library.jpg', 'img/bg_window_sea.jpg', 'img/bg_diary_ink.jpg',
-  'img/bg_sisters.webp'
+  'img/bg_sisters.webp', 'img/bg_gown.webp', 'img/bg_lace.webp', 'img/bg_gigantic.webp', 'img/bg_coldlight.webp'
 ];
-const FAVORITE_BG = 'img/bg_sisters.webp';
+const SHARED_BGS = ['img/bg_sisters.webp', 'img/bg_gown.webp', 'img/bg_lace.webp', 'img/bg_gigantic.webp', 'img/bg_coldlight.webp'];
 const VIEW_POOLS = {
-  cal: ['img/bg_cal.jpg', FAVORITE_BG],
-  stat: ['img/bg_stat.jpg', 'img/bg_library.jpg', FAVORITE_BG],
-  diary: ['img/bg_diary.jpg', 'img/bg_diary_ink.jpg', 'img/bg_window_sea.jpg', FAVORITE_BG],
-  me: ['img/bg_me.jpg', 'img/bg_rain.jpg', 'img/bg_library.jpg', FAVORITE_BG]
+  cal: ['img/bg_cal.jpg'],
+  stat: ['img/bg_stat.jpg', 'img/bg_library.jpg'],
+  diary: ['img/bg_diary.jpg', 'img/bg_diary_ink.jpg', 'img/bg_window_sea.jpg'],
+  me: ['img/bg_me.jpg', 'img/bg_rain.jpg', 'img/bg_library.jpg']
 };
 const SLIDE_MS = 12000;         // 每张停 12 秒（以前 5 秒，换太快晃眼）
 let slideTimer = null, curBg = '', front = 1, currentView = 'home', paintSeq = 0;
@@ -1165,8 +1165,8 @@ function homeBgForHour(){
 }
 
 function poolFor(view){
-  if (view === 'home') return [homeBgForHour(), FAVORITE_BG];
-  return VIEW_POOLS[view] || BG_POOL;
+  if (view === 'home') return [homeBgForHour(), ...SHARED_BGS];
+  return Array.from(new Set([...(VIEW_POOLS[view] || []), ...SHARED_BGS]));
 }
 
 function shuffledCopy(list){
