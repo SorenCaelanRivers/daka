@@ -392,7 +392,7 @@
       <h3>关于</h3>
       <div class="kv"><span>背景音乐</span><span class="muted" style="text-align:right;max-width:62%">《Let Me Go（共创版）》<br>罐装毕加索</span></div>
       <div class="kv"><span>角色与插画</span><span class="muted" style="text-align:right;max-width:62%">小满 · 由 updream（Qwen-Image）生成</span></div>
-      <div class="kv"><span>版本</span><span class="muted" style="text-align:right;max-width:62%">v1203 · 有相册</span></div>
+      <div class="kv"><span>版本</span><span class="muted" style="text-align:right;max-width:62%">v1204 · 有相册</span></div>
       <p class="muted" style="margin:8px 0 0">数据不联网、不上传，只在这台设备。</p>
     </div>
   </section>
@@ -431,6 +431,15 @@
 /* ========== 存储 ========== */
 const S = { tasks:'daka3.tasks', logs:'daka3.logs', conf:'daka3.conf', said:'daka3.said', diary:'daka3.diary' };
 const $ = s => document.querySelector(s);
+let toastTimer = 0;
+function toast(msg){
+  const t = document.getElementById('toast');
+  if (!t) return;
+  t.textContent = msg;
+  t.classList.add('on');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => t.classList.remove('on'), 2200);
+}
 const pad = n => String(n).padStart(2,'0');
 const dstr = d => `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`;
 const today = () => dstr(new Date());
@@ -741,13 +750,13 @@ $('#dSave').addEventListener('click', ()=>{
   const v = $('#dText').value.trim();
   if (!dEditingDate) return;
   if (!v){ toast('空的没存'); closeDEditor(); return; }
-  diary[dEditingDate] = v; saveAll(); dirty.stat = false;
+  diary[dEditingDate] = v; saveAll(); dirty.stat = true;
   closeDEditor(); renderDiaryPage(); toast('存下了');
 });
 $('#dDel').addEventListener('click', ()=>{
   if (!dEditingDate || !diary[dEditingDate]) return;
   if (!confirm('删掉这天的日记？')) return;
-  delete diary[dEditingDate]; saveAll(); closeDEditor(); renderDiaryPage();
+  delete diary[dEditingDate]; dirty.stat = true; saveAll(); closeDEditor(); renderDiaryPage();
 });
 $('#dList').addEventListener('click', e=>{
   const it = e.target.closest('[data-d]'); if (!it) return;
@@ -784,7 +793,7 @@ function renderHome(){
   tasks.forEach(t => {
     const isDone = doneToday(t.id);
     const editing = (editingId === t.id) && !isDone;
-    const lastNote = [...logs].reverse().find(l => l.taskId === t.id && l.note);
+    const lastNote = logs.filter(l => l.taskId === t.id && l.note && l.date === today()).slice(-1)[0];
     const el = document.createElement('div');
     el.className = 'task glass' + (isDone ? ' done' : '') + (editing ? ' editing' : '');
     el.dataset.id = t.id;
@@ -1030,7 +1039,12 @@ function renderMe(){
   });
 }
 const dirty = { cal:true, stat:true, me:true, diary:true };
-function renderAll(){ renderHome(); dirty.cal = dirty.stat = dirty.me = dirty.diary = true; }
+function renderAll(){
+  renderHome();
+  dirty.cal = dirty.stat = dirty.me = dirty.diary = true;
+  const active = document.querySelector('.view.on');
+  if (active && active.id && active.id.indexOf('v-') === 0) renderView(active.id.slice(2));
+}
 function renderView(v){
   if (v === 'home') return renderHome();
   if (v === 'cal'){ renderCal(); dirty.cal = false; return; }
@@ -1173,15 +1187,23 @@ $('#file').addEventListener('change', async e=>{
     if (!confirm(`备份里 ${nLogs.length} 条记录，其中 ${add.length} 条是新的。合并？`)) return;
     logs = logs.concat(add);
     if (d.diary && typeof d.diary === 'object') diary = { ...d.diary, ...diary };
-    if (!tasks.length && Array.isArray(d.tasks)) tasks = d.tasks;
+    if (Array.isArray(d.tasks)) {
+      for (const t of d.tasks) {
+        if (!t || typeof t.id !== 'string' || typeof t.name !== 'string' || !t.id || !t.name.trim()) continue;
+        if (!tasks.some(x => x.id === t.id)) {
+          tasks.push({ id: t.id, name: t.name, icon: ICONS[t.icon] ? t.icon : 'star' });
+        }
+      }
+    }
     saveAll(); renderAll(); toast('导入完成');
   }catch{ toast('这个文件读不出来'); }
   e.target.value='';
 });
 $('#clear').addEventListener('click', ()=>{
-  if (!confirm('清空所有记录和任务？')) return;
+  if (!confirm('清空所有打卡、日记和任务？设置会保留。')) return;
   if (!confirm('真的要清空？建议先导出备份。')) return;
-  logs=[]; saveAll(); renderAll(); toast('清空了');
+  logs=[]; diary={}; tasks=[]; said=[];
+  saveAll(); renderAll(); toast('清空了');
 });
 
 /* ========== 主题 / 光点 / 初始化 ========== */
