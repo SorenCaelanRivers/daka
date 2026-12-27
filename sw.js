@@ -1,6 +1,6 @@
 // 缓存策略：先用缓存立刻显示，再在后台更新（stale-while-revalidate）。
 // 这样第二次以后进页面都是瞬开，网络只在后台干活。
-const CACHE = 'daka-v12';
+const CACHE = 'daka-v13';
 
 // 首屏必须有的东西，装的时候就下好
 const CORE = [
@@ -8,7 +8,7 @@ const CORE = [
   './icon-32.png', './icon-180.png', './icon-192.png', './icon-512.png', './icon-maskable-512.png',
   './img/happy.webp', './img/stand.webp',
   './img/home_morning.jpg', './img/home_dusk.jpg', './img/home_night.jpg',
-  './img/bg_sisters.webp',
+  './img/bg_sisters.webp', './img/bg_gown.webp', './img/bg_lace.webp', './img/bg_gigantic.webp', './img/bg_coldlight.webp',
 ];
 
 self.addEventListener('install', e => {
