@@ -184,6 +184,7 @@
   input:focus,select:focus{border-color:var(--accent)}
   .btn{border:1px solid var(--edge-strong);border-radius:var(--r2);background:var(--glass);color:var(--ink);
     font-size:var(--fs4);padding:10px 12px;font-weight:600;cursor:pointer}
+  .btn:disabled{opacity:.45;cursor:default}
   .btn.primary{background:var(--accent);color:#fff;border-color:transparent}
   .btn.wide{width:100%}
   .muted{color:var(--sub);font-size:var(--fs3)}
@@ -383,16 +384,17 @@
 
     <div class="panel glass">
       <h3>数据</h3>
+      <button class="btn wide" id="undoBtn" style="margin-bottom:8px" disabled>暂无可撤销</button>
       <div class="row"><button class="btn wide" id="exp">导出备份</button><button class="btn wide" id="imp">导入备份</button></div>
       <div class="row" style="margin-top:8px"><button class="btn wide" id="clear">清空全部</button></div>
-      <p class="muted" style="margin:8px 0 0">存在这台设备的浏览器里。清缓存会丢，记得偶尔导出。</p>
+      <p class="muted" id="backupHint" style="margin:8px 0 0">存在这台设备的浏览器里。清缓存会丢，记得偶尔导出。</p>
     </div>
 
     <div class="panel glass">
       <h3>关于</h3>
       <div class="kv"><span>背景音乐</span><span class="muted" style="text-align:right;max-width:62%">《Let Me Go（共创版）》<br>罐装毕加索</span></div>
       <div class="kv"><span>角色与插画</span><span class="muted" style="text-align:right;max-width:62%">小满 · 由 updream（Qwen-Image）生成</span></div>
-      <div class="kv"><span>版本</span><span class="muted" style="text-align:right;max-width:62%">v1204 · 有相册</span></div>
+        <div class="kv"><span>版本</span><span class="muted" style="text-align:right;max-width:62%">v1205 · 有相册</span></div>
       <p class="muted" style="margin:8px 0 0">数据不联网、不上传，只在这台设备。</p>
     </div>
   </section>
@@ -429,7 +431,8 @@
 
 <script>
 /* ========== 存储 ========== */
-const S = { tasks:'daka3.tasks', logs:'daka3.logs', conf:'daka3.conf', said:'daka3.said', diary:'daka3.diary' };
+const BACKUP_VERSION = 4;
+const S = { tasks:'daka3.tasks', logs:'daka3.logs', conf:'daka3.conf', said:'daka3.said', diary:'daka3.diary', undo:'daka3.undo' };
 const $ = s => document.querySelector(s);
 let toastTimer = 0;
 function toast(msg){
@@ -470,8 +473,27 @@ let conf = read(S.conf, { sound:true, theme:'auto', music:false, showStreak:fals
 let said = read(S.said, []);
 let diary = read(S.diary, {});   // { 'YYYY-MM-DD': '正文' }
 if (conf.showStreak === undefined) conf.showStreak = false;   // 老数据：默认不显示连续
+let undoStack = read(S.undo, []);
+if (!Array.isArray(undoStack)) undoStack = [];
 
 function saveAll(){ write(S.tasks, tasks); write(S.logs, logs); write(S.conf, conf); write(S.said, said); write(S.diary, diary); }
+
+/* 撤销：每步内容改动前留一份本机快照，最多 10 步。设置不进快照。 */
+function cloneData(v){ return JSON.parse(JSON.stringify(v)); }
+function snapshot(label){
+  undoStack.push({ label, at: Date.now(), tasks: cloneData(tasks), logs: cloneData(logs), diary: cloneData(diary) });
+  if (undoStack.length > 10) undoStack = undoStack.slice(-10);
+  write(S.undo, undoStack);
+}
+function undoLast(){
+  const s = undoStack.pop();
+  if (!s){ toast('没有可撤销的改动'); return; }
+  tasks = cloneData(s.tasks || []);
+  logs = cloneData(s.logs || []);
+  diary = cloneData(s.diary || {});
+  write(S.undo, undoStack);
+  saveAll(); renderAll(); toast('撤销了：' + (s.label || '上一步'));
+}
 
 /* ========== 图标（线稿） ========== */
 const ICONS = {
@@ -750,12 +772,15 @@ $('#dSave').addEventListener('click', ()=>{
   const v = $('#dText').value.trim();
   if (!dEditingDate) return;
   if (!v){ toast('空的没存'); closeDEditor(); return; }
+  if (v === (diary[dEditingDate] || '')){ closeDEditor(); return; }
+  snapshot('改日记');
   diary[dEditingDate] = v; saveAll(); dirty.stat = true;
   closeDEditor(); renderDiaryPage(); toast('存下了');
 });
 $('#dDel').addEventListener('click', ()=>{
   if (!dEditingDate || !diary[dEditingDate]) return;
   if (!confirm('删掉这天的日记？')) return;
+  snapshot('删日记');
   delete diary[dEditingDate]; dirty.stat = true; saveAll(); closeDEditor(); renderDiaryPage();
 });
 $('#dList').addEventListener('click', e=>{
@@ -837,6 +862,7 @@ function punch(taskId, note){
   if (!t || doneToday(taskId)) { toast('这件今天已经打过了'); return; }
   const text = (note || '').trim();
   if (!text) { toast('先写一句今天学了什么'); editingId = taskId; renderHome(); focusEditor(taskId); return; }
+  snapshot('打卡·' + t.name);
   logs.push({ id: Date.now()+'-'+Math.random().toString(36).slice(2,6), taskId, date: today(), note: text, ts: Date.now() });
   editingId = null;
   saveAll(); chime(); dirty.stat = true; dirty.cal = true;
@@ -947,6 +973,7 @@ function openBackfill(ds){
   if (!target){ toast('没找到这个任务'); return; }
   const note = prompt('那天学了什么？（一句就够）', '');
   if (!note || !note.trim()){ toast('写一句才记'); return; }
+  snapshot('补记·' + target.name);
   logs.push({ id: Date.now()+'-'+Math.random().toString(36).slice(2,6), taskId: target.id,
               date: ds, note: note.trim(), ts: Date.now(), backfill: true });
   saveAll(); dirty.stat = true; dirty.cal = true;
@@ -1037,6 +1064,23 @@ function renderMe(){
       style="padding:3px 10px;font-size:var(--fs2)">删</button>`;
     box.appendChild(el);
   });
+  const ub = $('#undoBtn');
+  if (ub) {
+    const last = undoStack[undoStack.length - 1];
+    ub.disabled = !last;
+    ub.textContent = last ? '撤销上一步 · ' + last.label : '暂无可撤销';
+  }
+  const bh = $('#backupHint');
+  if (bh) {
+    const hasData = logs.length || Object.keys(diary).length;
+    const last = Number(conf.lastExport) || 0;
+    if (!hasData) bh.textContent = '还没有记录。导出备份会带上打卡、日记和任务。';
+    else if (!last) bh.textContent = '还没有导出过备份。数据只在这台设备，记得导出一份。';
+    else {
+      const days = Math.max(0, Math.floor((Date.now() - last) / 86400000));
+      bh.textContent = days === 0 ? '上次导出：今天。' : `上次导出：${days} 天前${days >= 14 ? '。已经很久了，再导出一份吧。' : '。'}`;
+    }
+  }
 }
 const dirty = { cal:true, stat:true, me:true, diary:true };
 function renderAll(){
@@ -1161,16 +1205,22 @@ $('#themeSel').addEventListener('change', e=>{ conf.theme=e.target.value; saveAl
 $('#addTask').addEventListener('click', ()=>{
   const name = $('#newTask').value.trim();
   if (!name){ $('#newTask').focus(); return; }
+  snapshot('加任务·' + name);
   tasks.push({ id:'t'+Date.now(), name, icon:'star' });
   $('#newTask').value=''; saveAll(); renderAll(); toast('加好了');
 });
 $('#manageList').addEventListener('click', e=>{
   const id = e.target.dataset.del; if (!id) return;
+  const victim = tasks.find(t=>t.id===id);
+  if (!victim) return;
   if (!confirm('删掉这个任务？已打的卡会保留。')) return;
-  tasks = tasks.filter(t=>t.id!==id); saveAll(); renderAll();
+  snapshot('删任务·' + victim.name);
+  tasks = tasks.filter(t=>t.id!==id); saveAll(); renderAll(); toast('删掉了');
 });
 $('#exp').addEventListener('click', ()=>{
-  const payload = { tasks, logs, conf, diary, exportedAt:new Date().toISOString() };
+  conf.lastExport = Date.now();
+  saveAll(); renderMe();
+  const payload = { schemaVersion: BACKUP_VERSION, appVersion: 'v1205', tasks, logs, conf, diary, exportedAt:new Date().toISOString() };
   const blob = new Blob([JSON.stringify(payload,null,2)], {type:'application/json'});
   const a = document.createElement('a');
   a.href = URL.createObjectURL(blob); a.download = `打卡备份-${today()}.json`; a.click();
@@ -1181,30 +1231,37 @@ $('#file').addEventListener('change', async e=>{
   const f = e.target.files[0]; if (!f) return;
   try{
     const d = JSON.parse(await f.text());
+    if (d && !Array.isArray(d) && Number(d.schemaVersion) > BACKUP_VERSION) {
+      toast('这个备份来自更新的版本，先升级工具'); return;
+    }
     const nLogs = Array.isArray(d.logs) ? d.logs : (Array.isArray(d) ? d : []);
     const ids = new Set(logs.map(l=>l.id));
     const add = nLogs.filter(l=>l && l.id && !ids.has(l.id));
-    if (!confirm(`备份里 ${nLogs.length} 条记录，其中 ${add.length} 条是新的。合并？`)) return;
+    const incoming = (d && d.diary && typeof d.diary === 'object' && !Array.isArray(d.diary)) ? d.diary : {};
+    const addDiary = Object.keys(incoming).filter(k => typeof incoming[k] === 'string' && incoming[k].trim() && !diary[k]);
+    const incomingTasks = Array.isArray(d.tasks) ? d.tasks : [];
+    const addTasks = incomingTasks.filter(t =>
+      t && typeof t.id === 'string' && typeof t.name === 'string' && t.id && t.name.trim() && !tasks.some(x => x.id === t.id));
+    if (!add.length && !addTasks.length && !addDiary.length) { toast('这份备份里没有新增内容'); return; }
+    if (!confirm(`备份里有：${nLogs.length} 条打卡、${incomingTasks.length} 个任务、${Object.keys(incoming).length} 篇日记。\n能新增：${add.length} 条打卡、${addTasks.length} 个任务、${addDiary.length} 篇日记。\n合并进现有数据，不删除现有记录。继续吗？`)) return;
+    snapshot('导入备份');
     logs = logs.concat(add);
-    if (d.diary && typeof d.diary === 'object') diary = { ...d.diary, ...diary };
-    if (Array.isArray(d.tasks)) {
-      for (const t of d.tasks) {
-        if (!t || typeof t.id !== 'string' || typeof t.name !== 'string' || !t.id || !t.name.trim()) continue;
-        if (!tasks.some(x => x.id === t.id)) {
-          tasks.push({ id: t.id, name: t.name, icon: ICONS[t.icon] ? t.icon : 'star' });
-        }
-      }
+    for (const k of addDiary) diary[k] = incoming[k];
+    for (const t of addTasks) {
+      tasks.push({ id: t.id, name: t.name, icon: ICONS[t.icon] ? t.icon : 'star' });
     }
     saveAll(); renderAll(); toast('导入完成');
   }catch{ toast('这个文件读不出来'); }
-  e.target.value='';
+  finally { e.target.value=''; }
 });
 $('#clear').addEventListener('click', ()=>{
   if (!confirm('清空所有打卡、日记和任务？设置会保留。')) return;
   if (!confirm('真的要清空？建议先导出备份。')) return;
+  snapshot('清空全部');
   logs=[]; diary={}; tasks=[]; said=[];
   saveAll(); renderAll(); toast('清空了');
 });
+$('#undoBtn').addEventListener('click', undoLast);
 
 /* ========== 主题 / 光点 / 初始化 ========== */
 function applyTheme(){
